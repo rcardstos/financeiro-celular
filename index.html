@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Financeiro">
+<meta name="robots" content="noindex">
+<title>Financeiro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --txt: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --acc: #0f766e; --acc-soft: #ccfbf1; --red: #b91c1c; --red-soft: #fee2e2; --amb: #92400e; --amb-soft: #fef3c7;
+    --grn: #166534; --grn-soft: #dcfce7; --blue: #1e40af; --blue-soft: #dbeafe;
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0f14; --card: #151b23; --txt: #e5e7eb; --muted: #9ca3af; --line: #263040;
+      --acc: #2dd4bf; --acc-soft: #134e4a; --red: #f87171; --red-soft: #3b1515; --amb: #fbbf24; --amb-soft: #3a2a0a;
+      --grn: #4ade80; --grn-soft: #10291a; --blue: #93c5fd; --blue-soft: #172554; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding-top: var(--safe-t); padding-bottom: calc(68px + var(--safe-b)); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  header .sub { font-size: 12px; color: var(--muted); font-weight: 400; display: block; }
+  .icon-btn { border: 0; background: var(--card); color: var(--txt); width: 40px; height: 40px; border-radius: 12px; font-size: 18px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .icon-btn.spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  main { padding: 0 12px 16px; max-width: 720px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: var(--bg); border-radius: 12px; padding: 10px; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .kpi .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; background: var(--acc); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+  .row:first-of-type { border-top: 0; }
+  .row .main { flex: 1; min-width: 0; }
+  .row .t { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .val { text-align: right; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .row .val .m { font-weight: 400; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; vertical-align: middle; }
+  .b-red { background: var(--red-soft); color: var(--red); } .b-amb { background: var(--amb-soft); color: var(--amb); }
+  .b-grn { background: var(--grn-soft); color: var(--grn); } .b-blue { background: var(--blue-soft); color: var(--blue); }
+  .b-gray { background: var(--line); color: var(--muted); }
+  .grp { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 14px 4px 6px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--txt); padding: 7px 12px; border-radius: 99px; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+  .chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  @media (prefers-color-scheme: dark) { .chip.on { color: #0b0f14; } }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--txt); }
+  input:focus, select:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
+  label.f { display: block; margin-bottom: 10px; }
+  label.f > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { display: block; width: 100%; border: 0; background: var(--acc); color: #fff; font: inherit; font-weight: 700; padding: 13px; border-radius: 12px; cursor: pointer; margin-top: 6px; }
+  @media (prefers-color-scheme: dark) { .btn { color: #0b0f14; } }
+  .btn.sec { background: var(--bg); color: var(--txt); border: 1px solid var(--line); }
+  .btn.danger { background: var(--red-soft); color: var(--red); }
+  .btn:disabled { opacity: .5; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0 12px; }
+  .switch input { width: 48px; height: 28px; appearance: none; -webkit-appearance: none; background: var(--line); border-radius: 99px; position: relative; border: 0; padding: 0; cursor: pointer; flex: none; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .switch input:checked { background: var(--acc); }
+  .switch input:checked::after { left: 23px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+  .seg button { border: 0; background: transparent; color: var(--txt); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
+  .seg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: var(--safe-b); }
+  nav button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; padding: 8px 0 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  nav button b { font-size: 21px; line-height: 1; font-weight: 400; }
+  nav button.on { color: var(--acc); font-weight: 700; }
+  nav button.plus b { background: var(--acc); color: #fff; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; margin-top: -2px; }
+  @media (prefers-color-scheme: dark) { nav button.plus b { color: #0b0f14; } }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--card); width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + var(--safe-b)); }
+  .sheet .grab { width: 40px; height: 5px; background: var(--line); border-radius: 99px; margin: 4px auto 12px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 18px; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .kv span:first-child { color: var(--muted); }
+  .kv span:last-child { text-align: right; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + var(--safe-b)); background: #111827; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 20; max-width: 90vw; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .toast.err { background: var(--red); }
+  .alert { border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+  .alert.amb { background: var(--amb-soft); color: var(--amb); }
+  .alert.red { background: var(--red-soft); color: var(--red); }
+  .alert.blue { background: var(--blue-soft); color: var(--blue); }
+  .center { text-align: center; padding: 40px 20px; }
+  .center p { color: var(--muted); }
+  .neg { color: var(--red); } .pos { color: var(--grn); }
+  .search { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hTitle">Financeiro<span class="sub" id="hSub"></span></h1>
+  <button class="icon-btn" id="btnSync" title="Atualizar" onclick="atualizar(true)">↻</button>
+  <button class="icon-btn" title="Configurações" onclick="abrirConfig()">⚙︎</button>
+</header>
+<main id="app"><div class="center"><p>Carregando…</p></div></main>
+<nav id="nav" style="display:none">
+  <button data-tab="inicio" onclick="irPara('inicio')"><b>⌂</b>Início</button>
+  <button data-tab="pagar" onclick="irPara('pagar')"><b>↑</b>Pagar</button>
+  <button data-tab="lancar" class="plus" onclick="irPara('lancar')"><b>+</b>Lançar</button>
+  <button data-tab="receber" onclick="irPara('receber')"><b>↓</b>Receber</button>
+  <button data-tab="cartoes" onclick="irPara('cartoes')"><b>▭</b>Cartões</button>
+</nav>
+<div id="sheetRoot"></div>
+<script>
+"use strict";
+// ============================================================================================
+// App de bolso do Sistema Financeiro.
+// Lê resumo-celular.json (gravado pelo sistema do computador) da pasta do OneDrive e grava cada
+// lançamento/baixa como um arquivo pequeno em fila/. O computador aplica a fila e regrava o resumo.
+// Nenhum dado financeiro fica neste site: tudo vem do OneDrive de quem entrou (ou da pasta
+// compartilhada com essa pessoa) e fica guardado só neste aparelho.
+// ============================================================================================
+const CFG = Object.assign({ clientId: "", tenant: "consumers", pasta: "Sistema Financeiro - Celular" }, window.CEL_CONFIG || {});
+const AUTH_URL = `https://login.microsoftonline.com/${CFG.tenant}/oauth2/v2.0`;
+const SCOPES = "openid profile offline_access User.Read Files.ReadWrite.All";
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
+const GRAPH = "https://graph.microsoft.com/v1.0";
+const MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+const MESES_LONGO = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+// ---------- armazenamento local ----------
+const LS = {
+  get(k, def) { try { const v = localStorage.getItem("cel_" + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem("cel_" + k, JSON.stringify(v)); } catch (e) { console.warn("localStorage", e); } },
+  del(k) { localStorage.removeItem("cel_" + k); },
+};
+
+// ---------- utilidades ----------
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
+const fmt = v => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const addDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const dBr = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—";
+const dBrAno = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—";
+const quando = iso => { if (!iso) return "—"; const d = new Date(iso); return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+const isoMes = (y, m) => `${y}-${String(m + 1).padStart(2, "0")}`;
+function parseValor(s) {
+  s = String(s || "").replace(/[R$\s]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  return isFinite(n) ? r2(n) : NaN;
+}
+const valorInput = v => (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const novoId = () => Date.now().toString(36) + "-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("");
+function toast(msg, erro) {
+  const el = document.createElement("div");
+  el.className = "toast" + (erro ? " err" : "");
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), erro ? 5000 : 2800);
+}
+
+// ---------- login Microsoft (OAuth 2.0 com PKCE, sem biblioteca) ----------
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function pkce() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  return { verifier, challenge };
+}
+async function entrar(silencioso) {
+  const { verifier, challenge } = await pkce();
+  const st = novoId();
+  LS.set("pkce", { verifier, st, silencioso: !!silencioso });
+  const p = new URLSearchParams({
+    client_id: CFG.clientId, response_type: "code", redirect_uri: REDIRECT, response_mode: "query",
+    scope: SCOPES, state: st, code_challenge: challenge, code_challenge_method: "S256",
+  });
+  const conta = LS.get("conta", null);
+  if (conta && conta.email) p.set("login_hint", conta.email);
+  if (silencioso) p.set("prompt", "none"); else if (!conta) p.set("prompt", "select_account");
+  location.assign(`${AUTH_URL}/authorize?${p}`);
+}
+async function tokenPost(params) {
+  const r = await fetch(`${AUTH_URL}/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CFG.clientId, scope: SCOPES, ...params }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error_description || j.error || ("HTTP " + r.status)); e.code = j.error; throw e; }
+  LS.set("tok", { at: j.access_token, exp: Date.now() + (j.expires_in - 120) * 1000, rt: j.refresh_token || (LS.get("tok", {}) || {}).rt });
+  return j.access_token;
+}
+// Volta do login: troca o código pelo token. Devolve true se tratou um retorno.
+async function tratarRetornoLogin() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return false;
+  const salvo = LS.get("pkce", null);
+  history.replaceState(null, "", REDIRECT);
+  LS.del("pkce");
+  if (q.has("error")) {
+    const err = q.get("error");
+    if (salvo && salvo.silencioso && /login_required|interaction_required|consent_required/.test(err)) { await entrar(false); return true; }
+    throw new Error("Login: " + (q.get("error_description") || err));
+  }
+  if (!salvo || salvo.st !== q.get("state")) throw new Error("Login interrompido. Toque em Entrar de novo.");
+  await tokenPost({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT, code_verifier: salvo.verifier });
+  return true;
+}
+let renovando = null;
+async function token() {
+  const t = LS.get("tok", null);
+  if (t && t.at && Date.now() < t.exp) return t.at;
+  if (t && t.rt) {
+    if (!renovando) renovando = tokenPost({ grant_type: "refresh_token", refresh_token: t.rt }).finally(() => { renovando = null; });
+    try { return await renovando; } catch (e) { console.warn("refresh", e); }
+  }
+  // Sem token válido: o login da Microsoft geralmente volta sozinho (sessão já aberta neste aparelho).
+  const e = new Error("SEM_LOGIN"); e.semLogin = true; throw e;
+}
+async function graph(path, opts = {}) {
+  const t = await token();
+  const r = await fetch(path.startsWith("http") ? path : GRAPH + path, { ...opts, headers: { Authorization: "Bearer " + t, ...(opts.headers || {}) } });
+  if (r.status === 401) { LS.set("tok", { ...(LS.get("tok", {}) || {}), at: null, exp: 0 }); }
+  return r;
+}
+
+// ---------- pasta do OneDrive ----------
+async function resolverPasta(forcar) {
+  let p = forcar ? null : LS.get("pasta", null);
+  if (p && p.nome === CFG.pasta) return p;
+  const daItem = it => it.remoteItem ? { drive: it.remoteItem.parentReference.driveId, id: it.remoteItem.id } : { drive: it.parentReference.driveId, id: it.id };
+  let r = await graph(`/me/drive/root:/${encodeURIComponent(CFG.pasta)}`);
+  if (r.ok) p = daItem(await r.json());
+  else {
+    // pasta compartilhada que ainda não foi adicionada em "Meus arquivos"
+    r = await graph(`/me/drive/sharedWithMe`);
+    if (r.ok) {
+      const j = await r.json();
+      const it = (j.value || []).find(x => x.name === CFG.pasta);
+      if (it) p = daItem(it.remoteItem ? it : { remoteItem: it });
+    }
+  }
+  if (!p) throw new Error(`Não encontrei a pasta "${CFG.pasta}" no OneDrive desta conta. Se ela foi compartilhada com você, abra o OneDrive, entre em "Compartilhados" e use "Adicionar a Meus arquivos".`);
+  p.nome = CFG.pasta;
+  LS.set("pasta", p);
+  return p;
+}
+const pastaUrl = (p, sub) => `/drives/${p.drive}/items/${p.id}${sub ? `:/${sub.split("/").map(encodeURIComponent).join("/")}:` : ""}`;
+async function baixarArquivo(p, nome) {
+  const r = await graph(pastaUrl(p, nome) + "?select=id,name,lastModifiedDateTime,@microsoft.graph.downloadUrl");
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Erro ${r.status} ao ler ${nome}`);
+  const it = await r.json();
+  const c = await fetch(it["@microsoft.graph.downloadUrl"], { cache: "no-store" });
+  if (!c.ok) throw new Error(`Erro ${c.status} ao baixar ${nome}`);
+  return c.json();
+}
+
+// ---------- estado do app ----------
+let RES = LS.get("resumo", null);          // último resumo lido
+let FILA_OUTROS = [];                       // operações na fila gravadas por outros aparelhos
+let aba = "inicio", filtroContas = "abertas", busca = "", lancTipo = "despesa", sincronizando = false;
+let erroCarga = "";
+const saida = () => LS.get("saida", []);   // minhas operações: { op, enviado, em }
+function setSaida(v) { LS.set("saida", v); }
+function processadas() { return (RES && RES.processadas) || []; }
+function foiProcessada(opId) { return processadas().some(x => x.opId === opId); }
+// Operações ainda não refletidas no resumo (minhas + de outros aparelhos), sem repetir.
+function pendentes() {
+  const vistos = new Set(), lista = [];
+  saida().forEach(s => { if (!foiProcessada(s.op.opId) && !vistos.has(s.op.opId)) { vistos.add(s.op.opId); lista.push({ ...s.op, _meu: true, _enviado: s.enviado }); } });
+  FILA_OUTROS.forEach(op => { if (!foiProcessada(op.opId) && !vistos.has(op.opId)) { vistos.add(op.opId); lista.push({ ...op, _meu: false, _enviado: true }); } });
+  return lista.sort((a, b) => String(a.criadoEm).localeCompare(String(b.criadoEm)));
+}
+
+// Resumo + operações pendentes por cima (o que foi lançado aqui aparece na hora).
+function visao() {
+  if (!RES) return null;
+  const contas = RES.contas.map(c => ({ ...c }));
+  const faturas = RES.faturas.map(f => ({ ...f, compras: f.compras.slice() }));
+  const pend = pendentes();
+  pend.forEach(op => {
+    if (op.tipo === "baixa") {
+      const c = contas.find(x => x.id === op.itemId && x.t === (op.conta === "receber" ? "r" : "p"));
+      if (c) { c.pg = r2(c.pg + op.valor); if (c.pg > c.tot) c.tot = c.pg; c.dp = op.data; c.pend = op; }
+    } else if (op.tipo === "baixaFatura") {
+      const f = faturas.find(x => x.cardId === op.cardId && x.y === op.year && x.m === op.month);
+      if (f) { f.pg = r2(f.pg + op.valor); f.dp = op.data; f.pend = op; }
+    } else if (op.tipo === "lancamento") {
+      contas.push({ t: op.conta === "receber" ? "r" : "p", id: "op:" + op.opId, d: op.descricao, c: op.categoria, cc: op.centroCustoId, v: op.vencimento, tot: op.valor, pg: op.pago ? op.valor : 0, dp: op.pago ? (op.dataPagamento || op.vencimento) : "", fp: op.formaPagamento, tp: "A", pend: op, novo: true });
+    } else if (op.tipo === "compraCartao") {
+      const card = (RES.cartoes || []).find(c => c.id === op.cardId);
+      if (!card) return;
+      // mesma regra do sistema: compra depois do dia de fechamento vai para a fatura do mês seguinte
+      const d = new Date(op.data + "T12:00:00");
+      let m0 = d.getMonth(), y0 = d.getFullYear();
+      if (d.getDate() > card.fechamento) m0 += 1;
+      for (let i = 0; i < op.parcelas; i++) {
+        const idx = y0 * 12 + m0 + i, y = Math.floor(idx / 12), m = idx % 12;
+        let f = faturas.find(x => x.cardId === card.id && x.y === y && x.m === m);
+        if (!f) continue;
+        const vp = r2(op.valor / op.parcelas);
+        f.tot = r2(f.tot + vp);
+        f.compras.unshift({ d: op.descricao, data: op.data, v: vp, pc: op.parcelas > 1 ? `${i + 1}/${op.parcelas}` : "", pend: op });
+      }
+    }
+  });
+  return { contas, faturas, pend };
+}
+const quitada = x => x.pg >= x.tot - 0.005;
+function statusConta(c) {
+  if (quitada(c)) return c.pend ? `<span class="badge b-blue">⏳ ${c.t === "p" ? "paga" : "recebida"} · na fila</span>` : `<span class="badge b-grn">${c.t === "p" ? "Paga" : "Recebida"} ${dBr(c.dp)}</span>`;
+  const parcial = "";
+  if (c.novo) return `<span class="badge b-blue">⏳ na fila</span>`;
+  if (c.v < hojeIso()) return `<span class="badge b-red">Atrasada</span>` + parcial;
+  if (c.v === hojeIso()) return `<span class="badge b-amb">Vence hoje</span>` + parcial;
+  return parcial;
+}
+const nomeProjeto = id => ((RES && RES.projetos) || []).find(p => p.id === id)?.nome || "";
+
+// ---------- sincronização ----------
+async function enviarSaida() {
+  const lista = saida();
+  if (!lista.some(s => !s.enviado)) return 0;
+  const p = await resolverPasta();
+  let n = 0;
+  for (const s of lista) {
+    if (s.enviado) continue;
+    const nome = `${s.op.criadoEm.replace(/[:.]/g, "-")}_${s.op.opId}.json`;
+    const r = await graph(pastaUrl(p, "fila/" + nome) + "/content", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s.op) });
+    if (!r.ok) throw new Error(`Erro ${r.status} ao enviar para a fila`);
+    s.enviado = true; n++;
+    setSaida(lista);
+  }
+  return n;
+}
+async function lerFilaOutros(p) {
+  const r = await graph(pastaUrl(p, "fila") + "/children?$top=200&select=name,@microsoft.graph.downloadUrl");
+  if (r.status === 404) { FILA_OUTROS = []; return; }
+  if (!r.ok) return;
+  const j = await r.json();
+  const meus = new Set(saida().map(s => s.op.opId));
+  const cache = LS.get("filaCache", {});
+  const novos = {};
+  for (const it of j.value || []) {
+    if (!it.name.endsWith(".json")) continue;
+    const opId = it.name.replace(/\.json$/, "").split("_").pop();
+    if (meus.has(opId)) continue;
+    if (cache[it.name]) { novos[it.name] = cache[it.name]; continue; }
+    try { const c = await fetch(it["@microsoft.graph.downloadUrl"], { cache: "no-store" }); if (c.ok) novos[it.name] = await c.json(); } catch (e) {}
+  }
+  LS.set("filaCache", novos);
+  FILA_OUTROS = Object.values(novos);
+}
+async function atualizar(manual) {
+  if (sincronizando) return;
+  sincronizando = true; document.getElementById("btnSync").classList.add("spin");
+  try {
+    const n = await enviarSaida();
+    const p = await resolverPasta();
+    const novo = await baixarArquivo(p, "resumo-celular.json");
+    if (!novo) throw new Error(`A pasta "${CFG.pasta}" ainda não tem o resumo. No computador, abra o sistema → Cadastros → "Conectar pasta do app do celular".`);
+    RES = novo; LS.set("resumo", RES);
+    await lerFilaOutros(p);
+    // limpa da minha saída o que o computador já processou (avisando se algo foi recusado)
+    const lista = saida(), resto = [];
+    lista.forEach(s => {
+      const pr = processadas().find(x => x.opId === s.op.opId);
+      if (pr) { if (!pr.ok) toast("⚠️ Recusado pelo computador: " + pr.msg, true); }
+      else if (Date.now() - new Date(s.em).getTime() < 30 * 864e5 || !s.enviado) resto.push(s);
+    });
+    setSaida(resto);
+    erroCarga = "";
+    if (manual) toast(n ? `${n} lançamento(s) enviado(s). Dados atualizados.` : "Dados atualizados.");
+  } catch (e) {
+    if (e.semLogin) { sincronizando = false; return entrar(true); }
+    console.error(e);
+    erroCarga = navigator.onLine === false ? "Sem internet — mostrando os últimos dados salvos neste aparelho." : e.message;
+    if (manual) toast(erroCarga, true);
+  } finally {
+    sincronizando = false; document.getElementById("btnSync").classList.remove("spin");
+    render();
+  }
+}
+function enfileirar(op) {
+  const conta = LS.get("conta", {}) || {};
+  op.opId = novoId();
+  op.criadoEm = new Date().toISOString();
+  op.autor = LS.get("autor", "") || conta.nome || "celular";
+  const lista = saida(); lista.push({ op, enviado: false, em: op.criadoEm }); setSaida(lista);
+  fecharSheet();
+  render();
+  toast("Lançado! Vai para o sistema quando o computador abrir.");
+  atualizar(false);
+}
+
+// ---------- telas ----------
+function irPara(t) { aba = t; busca = ""; window.scrollTo(0, 0); render(); }
+function cabecalho() {
+  const sub = document.getElementById("hSub");
+  if (!RES) { sub.textContent = ""; return; }
+  const idade = (Date.now() - new Date(RES.geradoEm).getTime()) / 36e5;
+  sub.textContent = `Computador atualizou ${quando(RES.geradoEm)}${idade > 24 ? " ⚠️" : ""}`;
+}
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === aba));
+  const app = document.getElementById("app");
+  cabecalho();
+  if (!RES) {
+    app.innerHTML = `<div class="center"><p>${esc(erroCarga || "Buscando os dados no OneDrive…")}</p>${erroCarga ? `<button class="btn" onclick="atualizar(true)">Tentar de novo</button>` : ""}</div>`;
+    return;
+  }
+  const V = visao();
+  let html = "";
+  if (erroCarga) html += `<div class="alert amb">${esc(erroCarga)}</div>`;
+  const idade = (Date.now() - new Date(RES.geradoEm).getTime()) / 36e5;
+  if (idade > 48) html += `<div class="alert amb">O sistema do computador não é aberto desde ${quando(RES.geradoEm)}. O que você lançar aqui fica na fila e entra quando ele abrir.</div>`;
+  if (aba === "inicio") html += telaInicio(V);
+  else if (aba === "pagar" || aba === "receber") html += telaContas(V, aba === "pagar" ? "p" : "r");
+  else if (aba === "cartoes") html += telaCartoes(V);
+  else if (aba === "lancar") html += telaLancar();
+  app.innerHTML = html;
+  if (aba === "lancar") posRenderLancar();
+}
+
+function linhaConta(c) {
+  const meta = [c.t === "p" ? "Vence" : "Prevista", dBr(c.v), !quitada(c) && c.pg > 0 ? `${c.t === "p" ? "pago" : "recebido"} ${fmt(c.pg)}` : c.c].filter(Boolean).join(" · ");
+  return `<div class="row" onclick="abrirConta('${esc(c.id)}','${c.t}')">
+    <div class="main"><div class="t">${esc(c.d)}</div><div class="m">${esc(meta)}</div></div>
+    <div class="val ${c.t === "r" ? "pos" : ""}">${fmt(c.tot)}<div class="m">${statusConta(c)}</div></div>
+  </div>`;
+}
+function telaInicio(V) {
+  const hoje = hojeIso(), mes = hoje.slice(0, 7), d = new Date();
+  const doMes = V.contas.filter(c => c.v.startsWith(mes));
+  const fatMes = V.faturas.filter(f => f.venc.startsWith(mes));
+  const soma = (l, k) => r2(l.reduce((s, x) => s + x[k], 0));
+  const pTot = r2(soma(doMes.filter(c => c.t === "p"), "tot") + soma(fatMes, "tot"));
+  const pPg = r2(soma(doMes.filter(c => c.t === "p"), "pg") + soma(fatMes, "pg"));
+  const rTot = soma(doMes.filter(c => c.t === "r"), "tot"), rPg = soma(doMes.filter(c => c.t === "r"), "pg");
+  const pct = (a, b) => b > 0 ? Math.min(100, Math.round(a / b * 100)) : 0;
+  const abertas = V.contas.filter(c => !quitada(c));
+  const atrasadas = abertas.filter(c => c.v < hoje).sort((a, b) => a.v.localeCompare(b.v));
+  const prox = abertas.filter(c => c.v >= hoje && c.v <= addDias(hoje, 7)).sort((a, b) => a.v.localeCompare(b.v));
+  const fatProx = V.faturas.filter(f => !quitada(f) && f.venc <= addDias(hoje, 10)).sort((a, b) => a.venc.localeCompare(b.venc));
+  let h = `<div class="card"><h2>${MESES_LONGO[d.getMonth()]} de ${d.getFullYear()} <small>contas + faturas do mês</small></h2>
+    <div class="grid2">
+      <div class="kpi"><div class="l">A pagar</div><div class="v">${fmt(pTot - pPg)}</div><div class="s">pago ${fmt(pPg)} de ${fmt(pTot)}</div><div class="bar"><i style="width:${pct(pPg, pTot)}%"></i></div></div>
+      <div class="kpi"><div class="l">A receber</div><div class="v pos">${fmt(rTot - rPg)}</div><div class="s">recebido ${fmt(rPg)} de ${fmt(rTot)}</div><div class="bar"><i style="width:${pct(rPg, rTot)}%"></i></div></div>
+    </div></div>`;
+  if (V.pend.length) {
+    h += `<div class="card"><h2>⏳ Na fila <small>esperando o computador</small></h2>${V.pend.map(op => `<div class="row" style="cursor:default"><div class="main"><div class="t">${esc(descOp(op))}</div><div class="m">${esc(op.autor || "")} · ${quando(op.criadoEm)}${op._meu && !op._enviado ? " · ainda não enviado (sem internet?)" : ""}</div></div>${op._meu ? `<button class="chip" onclick="event.stopPropagation();cancelarOp('${op.opId}')">${op._enviado ? "Desfazer" : "Cancelar"}</button>` : ""}</div>`).join("")}</div>`;
+  }
+  const verTodas = (l, n, t) => l.length > n ? `<div class="row" style="justify-content:center;color:var(--acc);font-weight:600" onclick="irPara('${t}')">Ver todas (${l.length}) →</div>` : "";
+  const atrP = atrasadas.filter(c => c.t === "p"), atrR = atrasadas.filter(c => c.t === "r");
+  const falta = l => fmt(l.reduce((s, c) => s + c.tot - c.pg, 0));
+  h += `<div class="card"><h2>Atrasadas a pagar <small>${atrP.length ? atrP.length + " · " + falta(atrP) : ""}</small></h2>${atrP.length ? atrP.slice(0, 5).map(linhaConta).join("") + verTodas(atrP, 5, "pagar") : `<div class="empty">Nada atrasado. 👌</div>`}</div>`;
+  if (atrR.length) h += `<div class="card"><h2>Atrasadas a receber <small>${atrR.length} · ${falta(atrR)}</small></h2>${atrR.slice(0, 5).map(linhaConta).join("") + verTodas(atrR, 5, "receber")}</div>`;
+  h += `<div class="card"><h2>Próximos 7 dias <small>${prox.length}</small></h2>${prox.length ? prox.slice(0, 10).map(linhaConta).join("") : `<div class="empty">Nenhuma conta nos próximos 7 dias.</div>`}</div>`;
+  if (fatProx.length) h += `<div class="card"><h2>Faturas vencendo</h2>${fatProx.map(linhaFatura).join("")}</div>`;
+  const ult = processadas().slice(0, 6);
+  if (ult.length) h += `<div class="card"><h2>Últimos lançamentos do celular <small>já no sistema</small></h2>${ult.map(x => `<div class="row" style="cursor:default"><div class="main"><div class="t">${x.ok ? "✅" : "⚠️"} ${esc(x.msg)}</div><div class="m">${esc(x.autor || "")} · aplicado ${quando(x.em)}</div></div></div>`).join("")}</div>`;
+  return h;
+}
+function descOp(op) {
+  if (op.tipo === "baixa") {
+    const c = RES.contas.find(x => x.id === op.itemId);
+    return `${op.conta === "receber" ? "Recebido" : "Pago"} ${fmt(op.valor)} — ${c ? c.d : "conta"}`;
+  }
+  if (op.tipo === "baixaFatura") { const cd = RES.cartoes.find(c => c.id === op.cardId); return `Fatura ${MESES[op.month]}/${op.year} ${cd ? cd.nome : ""} paga ${fmt(op.valor)}`; }
+  if (op.tipo === "lancamento") return `${op.conta === "receber" ? "Receita" : "Despesa"}: ${op.descricao} ${fmt(op.valor)}`;
+  if (op.tipo === "compraCartao") { const cd = RES.cartoes.find(c => c.id === op.cardId); return `Compra ${cd ? cd.nome : ""}: ${op.descricao} ${fmt(op.valor)}${op.parcelas > 1 ? ` (${op.parcelas}x)` : ""}`; }
+  return op.tipo;
+}
+function cancelarOp(opId) {
+  const s = saida().find(x => x.op.opId === opId);
+  if (!s) return;
+  if (!confirm(s.enviado ? "Desfazer este lançamento? Se o computador ainda não aplicou, ele é retirado da fila." : "Cancelar este lançamento?")) return;
+  if (!s.enviado) { setSaida(saida().filter(x => x.op.opId !== opId)); render(); return; }
+  (async () => {
+    try {
+      const p = await resolverPasta();
+      const nome = `${s.op.criadoEm.replace(/[:.]/g, "-")}_${s.op.opId}.json`;
+      const r = await graph(pastaUrl(p, "fila/" + nome), { method: "DELETE" });
+      if (r.status === 404) { toast("O computador já aplicou esse lançamento — desfaça pelo sistema.", true); await atualizar(false); return; }
+      if (!r.ok && r.status !== 204) throw new Error("Erro " + r.status);
+      setSaida(saida().filter(x => x.op.opId !== opId));
+      toast("Lançamento retirado da fila."); render();
+    } catch (e) { toast("Não consegui desfazer: " + e.message, true); }
+  })();
+}
+
+function telaContas(V, t) {
+  const hoje = hojeIso();
+  let lista = V.contas.filter(c => c.t === t);
+  if (busca) { const b = busca.toLowerCase(); lista = lista.filter(c => (c.d + " " + c.c + " " + nomeProjeto(c.cc)).toLowerCase().includes(b)); }
+  const abertas = lista.filter(c => !quitada(c) || (c.pend && c.pend.tipo === "baixa"));
+  const pagas = lista.filter(c => quitada(c) && !(c.pend && c.pend.tipo === "baixa")).sort((a, b) => (b.dp || b.v).localeCompare(a.dp || a.v));
+  let h = `<input class="search" type="search" placeholder="Buscar ${t === "p" ? "despesa" : "receita"}…" value="${esc(busca)}" oninput="busca=this.value;renderLista()">
+    <div class="chips"><button class="chip ${filtroContas === "abertas" ? "on" : ""}" onclick="filtroContas='abertas';render()">Em aberto (${abertas.filter(c => !quitada(c)).length})</button>
+    <button class="chip ${filtroContas === "pagas" ? "on" : ""}" onclick="filtroContas='pagas';render()">${t === "p" ? "Pagas" : "Recebidas"} (45 dias)</button></div><div id="listaContas">`;
+  if (filtroContas === "pagas") {
+    h += pagas.length ? `<div class="card">${pagas.map(linhaConta).join("")}</div>` : `<div class="empty">Nada por aqui.</div>`;
+  } else {
+    const grupos = {};
+    abertas.sort((a, b) => a.v.localeCompare(b.v)).forEach(c => {
+      const g = c.v < hoje && !quitada(c) ? "0|Atrasadas" : `1${c.v.slice(0, 7)}|${MESES_LONGO[Number(c.v.slice(5, 7)) - 1]} ${c.v.slice(0, 4)}`;
+      (grupos[g] = grupos[g] || []).push(c);
+    });
+    const ks = Object.keys(grupos).sort();
+    h += ks.length ? ks.map(k => { const l = grupos[k]; const tot = r2(l.reduce((s, c) => s + c.tot - c.pg, 0)); return `<div class="grp">${esc(k.split("|")[1])} · ${fmt(tot)}</div><div class="card">${l.map(linhaConta).join("")}</div>`; }).join("") : `<div class="empty">Nenhuma conta em aberto${busca ? " com essa busca" : ""}.</div>`;
+  }
+  return h + `</div>`;
+}
+function renderLista() {
+  // re-renderiza só a lista para o teclado não fechar enquanto digita a busca
+  const V = visao(), tmp = document.createElement("div");
+  tmp.innerHTML = telaContas(V, aba === "pagar" ? "p" : "r");
+  const novo = tmp.querySelector("#listaContas"), atual = document.getElementById("listaContas");
+  if (novo && atual) atual.replaceWith(novo);
+}
+
+function linhaFatura(f) {
+  const st = quitada(f) ? (f.pend ? `<span class="badge b-blue">⏳ paga · na fila</span>` : `<span class="badge b-grn">Paga ${dBr(f.dp)}</span>`)
+    : f.venc < hojeIso() ? `<span class="badge b-red">Atrasada</span>` : f.pg > 0 ? `<span class="badge b-gray">pago ${fmt(f.pg)}</span>` : `<span class="badge b-gray">vence ${dBr(f.venc)}</span>`;
+  return `<div class="row" onclick="abrirFatura('${esc(f.cardId)}',${f.y},${f.m})">
+    <div class="main"><div class="t">${esc(f.card)}</div><div class="m">Fatura ${MESES[f.m]}/${f.y} · vence ${dBr(f.venc)}</div></div>
+    <div class="val">${fmt(f.tot)}<div class="m">${st}</div></div></div>`;
+}
+function telaCartoes(V) {
+  const porMes = {};
+  V.faturas.forEach(f => { const k = isoMes(f.y, f.m); (porMes[k] = porMes[k] || []).push(f); });
+  const ks = Object.keys(porMes).sort();
+  const atual = hojeIso().slice(0, 7);
+  return ks.map(k => {
+    const l = porMes[k].sort((a, b) => a.venc.localeCompare(b.venc));
+    const tot = r2(l.reduce((s, f) => s + f.tot, 0));
+    return `<div class="grp">Faturas de ${MESES_LONGO[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}${k === atual ? " (este mês)" : ""} · ${fmt(tot)}</div><div class="card">${l.map(linhaFatura).join("")}</div>`;
+  }).join("") || `<div class="empty">Nenhuma fatura no período.</div>`;
+}
+
+// ---------- folhas (detalhe + baixa) ----------
+function abrirSheet(html) {
+  document.getElementById("sheetRoot").innerHTML = `<div class="sheet-bg" onclick="if(event.target===this)fecharSheet()"><div class="sheet"><div class="grab"></div>${html}</div></div>`;
+}
+function fecharSheet() { document.getElementById("sheetRoot").innerHTML = ""; }
+function opcoes(lista, sel, vazio) { return (vazio != null ? `<option value="">${esc(vazio)}</option>` : "") + lista.map(x => { const v = typeof x === "string" ? x : x.id, n = typeof x === "string" ? x : x.nome; return `<option value="${esc(v)}" ${v === sel ? "selected" : ""}>${esc(n)}</option>`; }).join(""); }
+function abrirConta(id, t) {
+  const c = visao().contas.find(x => x.id === id && x.t === t);
+  if (!c) return;
+  const pagar = t === "p", rest = r2(c.tot - c.pg);
+  let h = `<h3>${esc(c.d)}</h3><div class="m" style="margin-bottom:10px">${statusConta(c)}</div>
+    <div class="kv"><span>Valor</span><span>${fmt(c.tot)}</span></div>
+    <div class="kv"><span>${pagar ? "Vencimento" : "Previsão"}</span><span>${dBrAno(c.v)}</span></div>
+    ${c.c ? `<div class="kv"><span>Categoria</span><span>${esc(c.c)}</span></div>` : ""}
+    ${nomeProjeto(c.cc) ? `<div class="kv"><span>Projeto</span><span>${esc(nomeProjeto(c.cc))}</span></div>` : ""}
+    <div class="kv"><span>Tipo</span><span>${{ R: "Recorrente", P: "Parcelado", A: "Avulso" }[c.tp] || "—"}</span></div>
+    ${c.pg > 0 ? `<div class="kv"><span>${pagar ? "Pago" : "Recebido"}</span><span>${fmt(c.pg)}${c.dp ? " em " + dBrAno(c.dp) : ""}</span></div>` : ""}`;
+  if (c.novo) h += `<p class="m" style="color:var(--muted);font-size:13px">Lançado neste app — aguardando o computador.</p>`;
+  else if (!quitada(c)) {
+    h += `<div style="margin-top:14px"><b>${pagar ? "Dar baixa (paguei)" : "Dar baixa (recebi)"}</b></div>
+    <div class="two" style="margin-top:8px">
+      <label class="f"><span>Data</span><input type="date" id="bx-data" value="${hojeIso()}"></label>
+      <label class="f"><span>Valor ${pagar ? "pago" : "recebido"}</span><input id="bx-valor" inputmode="decimal" value="${valorInput(rest)}"></label>
+    </div>
+    <label class="f"><span>Forma de pagamento</span><select id="bx-forma">${opcoes(RES.formas || [], c.fp || "PIX/Transferência", "—")}</select></label>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 6px">Valor menor = baixa parcial. Valor maior = a diferença entra como multa/juros.</p>
+    <button class="btn" onclick="confirmarBaixa('${esc(c.id)}','${t}')">Confirmar ${pagar ? "pagamento" : "recebimento"}</button>`;
+  }
+  h += `<button class="btn sec" onclick="fecharSheet()">Fechar</button>`;
+  abrirSheet(h);
+}
+function confirmarBaixa(id, t) {
+  const valor = parseValor(document.getElementById("bx-valor").value), data = document.getElementById("bx-data").value;
+  if (!(valor > 0)) return toast("Informe o valor.", true);
+  if (!data) return toast("Informe a data.", true);
+  enfileirar({ tipo: "baixa", conta: t === "p" ? "pagar" : "receber", itemId: id, data, valor, formaPagamento: document.getElementById("bx-forma").value });
+}
+function abrirFatura(cardId, y, m) {
+  const f = visao().faturas.find(x => x.cardId === cardId && x.y === y && x.m === m);
+  if (!f) return;
+  const rest = r2(f.tot - f.pg);
+  let h = `<h3>${esc(f.card)}</h3><div style="color:var(--muted);font-size:14px;margin-bottom:8px">Fatura ${MESES_LONGO[m]}/${y} · vence ${dBrAno(f.venc)}</div>
+    <div class="kv"><span>Total</span><span><b>${fmt(f.tot)}</b></span></div>
+    ${f.pg > 0 ? `<div class="kv"><span>Pago</span><span>${fmt(f.pg)}${f.dp ? " em " + dBrAno(f.dp) : ""}${f.pend ? " ⏳" : ""}</span></div>` : ""}`;
+  if (!quitada(f)) h += `<div style="margin-top:14px"><b>Paguei esta fatura</b></div>
+    <div class="two" style="margin-top:8px">
+      <label class="f"><span>Data</span><input type="date" id="fx-data" value="${hojeIso()}"></label>
+      <label class="f"><span>Valor pago</span><input id="fx-valor" inputmode="decimal" value="${valorInput(rest)}"></label>
+    </div>
+    <button class="btn" onclick="confirmarFatura('${esc(cardId)}',${y},${m})">Confirmar pagamento da fatura</button>`;
+  h += `<div style="margin-top:16px"><b>Compras (${f.compras.length})</b></div>` +
+    (f.compras.length ? f.compras.map(c => `<div class="kv"><span>${dBr(c.data)} · ${esc(c.d)}${c.pc ? ` (${c.pc})` : ""}${c.pend ? " ⏳" : ""}</span><span>${fmt(c.v)}</span></div>`).join("") : `<div class="empty">Sem compras detalhadas.</div>`);
+  h += `<button class="btn sec" onclick="fecharSheet()">Fechar</button>`;
+  abrirSheet(h);
+}
+function confirmarFatura(cardId, y, m) {
+  const valor = parseValor(document.getElementById("fx-valor").value), data = document.getElementById("fx-data").value;
+  if (!(valor > 0) || !data) return toast("Informe data e valor.", true);
+  enfileirar({ tipo: "baixaFatura", cardId, year: y, month: m, data, valor });
+}
+
+// ---------- lançar ----------
+function telaLancar() {
+  const t = lancTipo;
+  const seg = `<div class="seg"><button class="${t === "despesa" ? "on" : ""}" onclick="lancTipo='despesa';render()">Despesa</button><button class="${t === "receita" ? "on" : ""}" onclick="lancTipo='receita';render()">Receita</button><button class="${t === "cartao" ? "on" : ""}" onclick="lancTipo='cartao';render()">Cartão</button></div>`;
+  const cats = t === "receita" ? RES.catsReceita : RES.catsDespesa;
+  const descs = Object.keys((RES.descInfo || {})[t === "receita" ? "receita" : "despesa"] || {}).sort();
+  let h = `<div class="card">${seg}`;
+  if (t === "cartao") {
+    h += `<label class="f"><span>Cartão</span><select id="l-card">${opcoes(RES.cartoes || [], LS.get("ultCartao", ""), "Escolha o cartão")}</select></label>`;
+  }
+  h += `<label class="f"><span>Descrição</span><input id="l-desc" list="l-descs" autocomplete="off" placeholder="${t === "cartao" ? "Ex.: Farmácia" : t === "receita" ? "Ex.: Honorários" : "Ex.: Feira"}"></label>
+    <datalist id="l-descs">${descs.map(d => `<option value="${esc(d)}">`).join("")}</datalist>
+    <div class="two">
+      <label class="f"><span>Valor${t === "cartao" ? " total" : ""}</span><input id="l-valor" inputmode="decimal" placeholder="0,00"></label>
+      <label class="f"><span>${t === "cartao" ? "Data da compra" : "Data"}</span><input type="date" id="l-data" value="${hojeIso()}"></label>
+    </div>`;
+  if (t === "cartao") h += `<label class="f"><span>Parcelas</span><select id="l-parc">${Array.from({ length: 24 }, (_, i) => `<option value="${i + 1}">${i + 1}x</option>`).join("")}</select></label>`;
+  h += `<div class="two">
+      <label class="f"><span>Categoria</span><select id="l-cat">${opcoes(cats || [], "", "—")}</select></label>
+      <label class="f"><span>Projeto</span><select id="l-cc">${opcoes(RES.projetos || [], "", "—")}</select></label>
+    </div>`;
+  if (t !== "cartao") h += `<label class="f"><span>Forma de pagamento</span><select id="l-forma">${opcoes(RES.formas || [], "PIX/Transferência", "—")}</select></label>
+    <div class="switch"><span>${t === "despesa" ? "Já está paga" : "Já recebi"}</span><input type="checkbox" id="l-pago" checked></div>`;
+  h += `<button class="btn" onclick="salvarLancamento()">Lançar ${t === "cartao" ? "compra" : t}</button></div>
+    <p style="font-size:12px;color:var(--muted);padding:0 6px">PIX e compras no cartão que o Meu Assessor capturar depois são reconhecidos pelo valor e data — não duplicam.</p>`;
+  return h;
+}
+function posRenderLancar() {
+  const t = lancTipo, k = t === "receita" ? "receita" : "despesa";
+  const desc = document.getElementById("l-desc"), cat = document.getElementById("l-cat"), cc = document.getElementById("l-cc");
+  desc.addEventListener("change", () => {
+    const info = ((RES.descInfo || {})[k] || {})[desc.value.trim()];
+    if (info) { if (info[0]) { if (![...cat.options].some(o => o.value === info[0])) cat.add(new Option(info[0], info[0])); cat.value = info[0]; } if (info[1]) cc.value = info[1]; }
+  });
+  cat.addEventListener("change", () => { const pr = ((RES.catProjeto || {})[k] || {})[cat.value]; if (pr) cc.value = pr; });
+}
+function salvarLancamento() {
+  const t = lancTipo;
+  const descricao = document.getElementById("l-desc").value.trim(), valor = parseValor(document.getElementById("l-valor").value);
+  const data = document.getElementById("l-data").value, categoria = document.getElementById("l-cat").value, centroCustoId = document.getElementById("l-cc").value;
+  if (!descricao) return toast("Informe a descrição.", true);
+  if (!(valor > 0)) return toast("Informe o valor.", true);
+  if (!data) return toast("Informe a data.", true);
+  if (t === "cartao") {
+    const cardId = document.getElementById("l-card").value;
+    if (!cardId) return toast("Escolha o cartão.", true);
+    LS.set("ultCartao", cardId);
+    enfileirar({ tipo: "compraCartao", cardId, descricao, valor, data, parcelas: Number(document.getElementById("l-parc").value) || 1, categoria, centroCustoId });
+  } else {
+    const pago = document.getElementById("l-pago").checked;
+    enfileirar({ tipo: "lancamento", conta: t === "receita" ? "receber" : "pagar", descricao, valor, vencimento: data, pago, dataPagamento: pago ? data : "", formaPagamento: document.getElementById("l-forma").value, categoria, centroCustoId });
+  }
+  aba = "inicio"; render();
+}
+
+// ---------- configurações ----------
+function abrirConfig() {
+  const conta = LS.get("conta", {}) || {};
+  abrirSheet(`<h3>Configurações</h3>
+    <label class="f" style="margin-top:12px"><span>Seu nome (aparece em cada lançamento)</span><input id="cfg-nome" value="${esc(LS.get("autor", "") || conta.nome || "")}"></label>
+    <button class="btn" onclick="LS.set('autor', document.getElementById('cfg-nome').value.trim()); toast('Salvo.'); fecharSheet()">Salvar nome</button>
+    <div class="kv" style="margin-top:14px"><span>Conta Microsoft</span><span>${esc(conta.email || "—")}</span></div>
+    <div class="kv"><span>Pasta</span><span>${esc(CFG.pasta)}</span></div>
+    <div class="kv"><span>Na fila (deste aparelho)</span><span>${saida().length}</span></div>
+    <button class="btn sec" onclick="LS.del('pasta');fecharSheet();atualizar(true)">Procurar a pasta de novo</button>
+    <button class="btn danger" onclick="sair()">Sair da conta</button>
+    <p style="font-size:12px;color:var(--muted)">Para instalar: no Safari, toque em Compartilhar → "Adicionar à Tela de Início".</p>`);
+}
+function sair() {
+  if (saida().some(s => !s.enviado) && !confirm("Há lançamentos ainda não enviados neste aparelho. Sair mesmo assim? (eles serão perdidos)")) return;
+  ["tok", "conta", "pasta", "resumo", "saida", "filaCache"].forEach(k => LS.del(k));
+  location.replace(REDIRECT);
+}
+function telaEntrar(msg) {
+  document.getElementById("nav").style.display = "none";
+  document.getElementById("app").innerHTML = `<div class="center">
+    <div style="font-size:48px">💰</div><h2>Sistema Financeiro</h2>
+    <p>Entre com a conta Microsoft que tem acesso à pasta <b>${esc(CFG.pasta)}</b> no OneDrive.</p>
+    ${msg ? `<div class="alert red">${esc(msg)}</div>` : ""}
+    <button class="btn" onclick="entrar(false)">Entrar com a conta Microsoft</button></div>`;
+}
+async function carregarConta() {
+  if (LS.get("conta", null)) return;
+  const r = await graph("/me?$select=displayName,userPrincipalName,mail");
+  if (!r.ok) return;
+  const j = await r.json();
+  LS.set("conta", { nome: (j.displayName || "").split(" ")[0], email: j.mail || j.userPrincipalName || "" });
+}
+
+// ---------- início ----------
+(async function iniciar() {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (!CFG.clientId) { document.getElementById("app").innerHTML = `<div class="center"><p>App ainda não configurado: falta o <b>clientId</b> em config.js.</p></div>`; return; }
+  try { await tratarRetornoLogin(); }
+  catch (e) { return telaEntrar(e.message); }
+  if (!LS.get("tok", null)) return telaEntrar();
+  document.getElementById("nav").style.display = "";
+  render();
+  try { await carregarConta(); } catch (e) { if (e.semLogin) return entrar(true); }
+  if (!LS.get("autor", "")) { const c = LS.get("conta", {}) || {}; if (c.nome) LS.set("autor", c.nome); }
+  await atualizar(false);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizar(false); });
+  window.addEventListener("online", () => atualizar(false));
+  setInterval(() => { if (document.visibilityState === "visible") atualizar(false); }, 3 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
