@@ -125,16 +125,12 @@
 "use strict";
 // ============================================================================================
 // App de bolso do Sistema Financeiro.
-// Lê resumo-celular.json (gravado pelo sistema do computador) da pasta do OneDrive e grava cada
-// lançamento/baixa como um arquivo pequeno em fila/. O computador aplica a fila e regrava o resumo.
-// Nenhum dado financeiro fica neste site: tudo vem do OneDrive de quem entrou (ou da pasta
-// compartilhada com essa pessoa) e fica guardado só neste aparelho.
+// Lê resumo.json (gravado pelo sistema do computador) de um repositório PRIVADO do GitHub e grava
+// cada lançamento/baixa como um arquivo pequeno em fila/. O computador aplica a fila e regrava o resumo.
+// Tudo lá é criptografado com a senha (PBKDF2 + AES-GCM). Nenhum dado fica neste site: o acesso
+// (repositório, chave e senha) e o último resumo ficam guardados só neste aparelho.
 // ============================================================================================
-const CFG = Object.assign({ clientId: "", tenant: "consumers", pasta: "Sistema Financeiro - Celular" }, window.CEL_CONFIG || {});
-const AUTH_URL = `https://login.microsoftonline.com/${CFG.tenant}/oauth2/v2.0`;
-const SCOPES = "openid profile offline_access User.Read Files.ReadWrite.All";
-const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const GRAPH = "https://graph.microsoft.com/v1.0";
+const CFG = Object.assign({ repo: "rcardstos/financeiro-dados" }, window.CEL_CONFIG || {});
 const MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 const MESES_LONGO = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 
@@ -171,98 +167,56 @@ function toast(msg, erro) {
   setTimeout(() => el.remove(), erro ? 5000 : 2800);
 }
 
-// ---------- login Microsoft (OAuth 2.0 com PKCE, sem biblioteca) ----------
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-async function pkce() {
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
-  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-  return { verifier, challenge };
+// ---------- acesso ao repositório privado do GitHub + criptografia ----------
+// Mesmo formato do sistema do computador: PBKDF2 (250 mil voltas) + AES-GCM, conteúdo comprimido.
+const ACESSO = () => LS.get("acesso", null); // { repo, token, senha } — só neste aparelho
+function b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s); }
+function deB64(t) { const s = atob(t), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
+async function fluxo(bytes, T) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T("gzip"))).arrayBuffer()); }
+async function derivar(senha, sal) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: deB64(sal), iterations: 250000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function entrar(silencioso) {
-  const { verifier, challenge } = await pkce();
-  const st = novoId();
-  LS.set("pkce", { verifier, st, silencioso: !!silencioso });
-  const p = new URLSearchParams({
-    client_id: CFG.clientId, response_type: "code", redirect_uri: REDIRECT, response_mode: "query",
-    scope: SCOPES, state: st, code_challenge: challenge, code_challenge_method: "S256",
+async function cifrar(obj, chave) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const z = await fluxo(new TextEncoder().encode(JSON.stringify(obj)), CompressionStream);
+  return JSON.stringify({ v: 1, iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chave, z))) });
+}
+async function decifrar(texto, chave) {
+  const o = JSON.parse(texto);
+  const z = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deB64(o.iv) }, chave, deB64(o.ct)));
+  return JSON.parse(new TextDecoder().decode(await fluxo(z, DecompressionStream)));
+}
+async function gh(path, opts = {}, acesso) {
+  const a = acesso || ACESSO();
+  const r = await fetch(`https://api.github.com/repos/${a.repo}${path}`, {
+    ...opts, cache: "no-store",
+    headers: { Authorization: "Bearer " + a.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) },
   });
-  const conta = LS.get("conta", null);
-  if (conta && conta.email) p.set("login_hint", conta.email);
-  if (silencioso) p.set("prompt", "none"); else if (!conta) p.set("prompt", "select_account");
-  location.assign(`${AUTH_URL}/authorize?${p}`);
-}
-async function tokenPost(params) {
-  const r = await fetch(`${AUTH_URL}/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CFG.clientId, scope: SCOPES, ...params }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error_description || j.error || ("HTTP " + r.status)); e.code = j.error; throw e; }
-  LS.set("tok", { at: j.access_token, exp: Date.now() + (j.expires_in - 120) * 1000, rt: j.refresh_token || (LS.get("tok", {}) || {}).rt });
-  return j.access_token;
-}
-// Volta do login: troca o código pelo token. Devolve true se tratou um retorno.
-async function tratarRetornoLogin() {
-  const q = new URLSearchParams(location.search);
-  if (!q.has("code") && !q.has("error")) return false;
-  const salvo = LS.get("pkce", null);
-  history.replaceState(null, "", REDIRECT);
-  LS.del("pkce");
-  if (q.has("error")) {
-    const err = q.get("error");
-    if (salvo && salvo.silencioso && /login_required|interaction_required|consent_required/.test(err)) { await entrar(false); return true; }
-    throw new Error("Login: " + (q.get("error_description") || err));
-  }
-  if (!salvo || salvo.st !== q.get("state")) throw new Error("Login interrompido. Toque em Entrar de novo.");
-  await tokenPost({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT, code_verifier: salvo.verifier });
-  return true;
-}
-let renovando = null;
-async function token() {
-  const t = LS.get("tok", null);
-  if (t && t.at && Date.now() < t.exp) return t.at;
-  if (t && t.rt) {
-    if (!renovando) renovando = tokenPost({ grant_type: "refresh_token", refresh_token: t.rt }).finally(() => { renovando = null; });
-    try { return await renovando; } catch (e) { console.warn("refresh", e); }
-  }
-  // Sem token válido: o login da Microsoft geralmente volta sozinho (sessão já aberta neste aparelho).
-  const e = new Error("SEM_LOGIN"); e.semLogin = true; throw e;
-}
-async function graph(path, opts = {}) {
-  const t = await token();
-  const r = await fetch(path.startsWith("http") ? path : GRAPH + path, { ...opts, headers: { Authorization: "Bearer " + t, ...(opts.headers || {}) } });
-  if (r.status === 401) { LS.set("tok", { ...(LS.get("tok", {}) || {}), at: null, exp: 0 }); }
+  if (r.status === 401) { const e = new Error("A chave de acesso do GitHub é inválida ou venceu. Toque em ⚙︎ e cole uma nova."); e.acesso = true; throw e; }
+  if (r.status === 403) { const e = new Error("A chave de acesso não tem permissão de escrita nesse repositório (ou o GitHub limitou o uso por alguns minutos)."); e.acesso = true; throw e; }
   return r;
 }
-
-// ---------- pasta do OneDrive ----------
-async function resolverPasta(forcar) {
-  let p = forcar ? null : LS.get("pasta", null);
-  if (p && p.nome === CFG.pasta) return p;
-  const daItem = it => it.remoteItem ? { drive: it.remoteItem.parentReference.driveId, id: it.remoteItem.id } : { drive: it.parentReference.driveId, id: it.id };
-  let r = await graph(`/me/drive/root:/${encodeURIComponent(CFG.pasta)}`);
-  if (r.ok) p = daItem(await r.json());
-  else {
-    // pasta compartilhada que ainda não foi adicionada em "Meus arquivos"
-    r = await graph(`/me/drive/sharedWithMe`);
-    if (r.ok) {
-      const j = await r.json();
-      const it = (j.value || []).find(x => x.name === CFG.pasta);
-      if (it) p = daItem(it.remoteItem ? it : { remoteItem: it });
-    }
-  }
-  if (!p) throw new Error(`Não encontrei a pasta "${CFG.pasta}" no OneDrive desta conta. Se ela foi compartilhada com você, abra o OneDrive, entre em "Compartilhados" e use "Adicionar a Meus arquivos".`);
-  p.nome = CFG.pasta;
-  LS.set("pasta", p);
-  return p;
-}
-const pastaUrl = (p, sub) => `/drives/${p.drive}/items/${p.id}${sub ? `:/${sub.split("/").map(encodeURIComponent).join("/")}:` : ""}`;
-async function baixarArquivo(p, nome) {
-  const r = await graph(pastaUrl(p, nome) + "?select=id,name,lastModifiedDateTime,@microsoft.graph.downloadUrl");
+async function lerArquivo(caminho, acesso) { // texto ou null
+  const r = await gh("/contents/" + caminho, { headers: { Accept: "application/vnd.github.raw+json" } }, acesso);
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Erro ${r.status} ao ler ${nome}`);
-  const it = await r.json();
-  const c = await fetch(it["@microsoft.graph.downloadUrl"], { cache: "no-store" });
-  if (!c.ok) throw new Error(`Erro ${c.status} ao baixar ${nome}`);
-  return c.json();
+  if (!r.ok) throw new Error(`GitHub ${r.status} ao ler ${caminho}`);
+  return r.text();
 }
+let CHAVE = null;
+async function abrirChave(acesso) {
+  const repo = await gh("", {}, acesso);
+  if (repo.status === 404) throw new Error(`Repositório ${acesso.repo} não encontrado — ou a chave de acesso não inclui ele.`);
+  const k = await lerArquivo("chave.json", acesso);
+  if (!k) throw new Error("O repositório ainda não foi preparado. No computador, abra o sistema → Cadastros → \"Conectar app do celular\" primeiro.");
+  const info = JSON.parse(k);
+  const chave = await derivar(acesso.senha, info.sal);
+  try { if ((await decifrar(info.teste, chave)).ok !== "financeiro") throw 0; }
+  catch (e) { throw new Error("Senha errada: não é a mesma senha usada no computador."); }
+  return chave;
+}
+async function chave() { if (!CHAVE) CHAVE = await abrirChave(ACESSO()); return CHAVE; }
+const nomeArqOp = op => `${op.criadoEm.replace(/[:.]/g, "-")}_${op.opId}.json`;
 
 // ---------- estado do app ----------
 let RES = LS.get("resumo", null);          // último resumo lido
@@ -330,60 +284,58 @@ const nomeProjeto = id => ((RES && RES.projetos) || []).find(p => p.id === id)?.
 async function enviarSaida() {
   const lista = saida();
   if (!lista.some(s => !s.enviado)) return 0;
-  const p = await resolverPasta();
+  const k = await chave();
   let n = 0;
   for (const s of lista) {
     if (s.enviado) continue;
-    const nome = `${s.op.criadoEm.replace(/[:.]/g, "-")}_${s.op.opId}.json`;
-    const r = await graph(pastaUrl(p, "fila/" + nome) + "/content", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s.op) });
-    if (!r.ok) throw new Error(`Erro ${r.status} ao enviar para a fila`);
+    const corpo = { message: "celular: " + s.op.tipo, content: b64(new TextEncoder().encode(await cifrar(s.op, k))) };
+    const r = await gh("/contents/fila/" + encodeURIComponent(nomeArqOp(s.op)), { method: "PUT", body: JSON.stringify(corpo) });
+    if (!r.ok && r.status !== 422) throw new Error(`GitHub ${r.status} ao enviar para a fila`); // 422 = já existe (enviado antes)
     s.enviado = true; n++;
     setSaida(lista);
   }
   return n;
 }
-async function lerFilaOutros(p) {
-  const r = await graph(pastaUrl(p, "fila") + "/children?$top=200&select=name,@microsoft.graph.downloadUrl");
-  if (r.status === 404) { FILA_OUTROS = []; return; }
+async function lerFilaOutros() {
+  const r = await gh("/contents/fila");
+  if (r.status === 404) { FILA_OUTROS = []; LS.set("filaCache", {}); return; }
   if (!r.ok) return;
-  const j = await r.json();
+  const itens = await r.json();
   const meus = new Set(saida().map(s => s.op.opId));
-  const cache = LS.get("filaCache", {});
-  const novos = {};
-  for (const it of j.value || []) {
-    if (!it.name.endsWith(".json")) continue;
+  const cache = LS.get("filaCache", {}), novos = {}, k = await chave();
+  for (const it of itens) {
+    if (it.type !== "file" || !it.name.endsWith(".json")) continue;
     const opId = it.name.replace(/\.json$/, "").split("_").pop();
     if (meus.has(opId)) continue;
     if (cache[it.name]) { novos[it.name] = cache[it.name]; continue; }
-    try { const c = await fetch(it["@microsoft.graph.downloadUrl"], { cache: "no-store" }); if (c.ok) novos[it.name] = await c.json(); } catch (e) {}
+    try { const t = await lerArquivo("fila/" + it.name); if (t) novos[it.name] = await decifrar(t, k); } catch (e) {}
   }
   LS.set("filaCache", novos);
   FILA_OUTROS = Object.values(novos);
 }
 async function atualizar(manual) {
-  if (sincronizando) return;
+  if (sincronizando || !ACESSO()) return;
   sincronizando = true; document.getElementById("btnSync").classList.add("spin");
   try {
     const n = await enviarSaida();
-    const p = await resolverPasta();
-    const novo = await baixarArquivo(p, "resumo-celular.json");
-    if (!novo) throw new Error(`A pasta "${CFG.pasta}" ainda não tem o resumo. No computador, abra o sistema → Cadastros → "Conectar pasta do app do celular".`);
-    RES = novo; LS.set("resumo", RES);
-    await lerFilaOutros(p);
+    const t = await lerArquivo("resumo.json");
+    if (!t) throw new Error("O computador ainda não enviou o resumo. Abra o sistema no computador (Cadastros → App do celular).");
+    RES = await decifrar(t, await chave()); LS.set("resumo", RES);
+    await lerFilaOutros();
     // limpa da minha saída o que o computador já processou (avisando se algo foi recusado)
-    const lista = saida(), resto = [];
-    lista.forEach(s => {
+    const resto = [];
+    saida().forEach(s => {
       const pr = processadas().find(x => x.opId === s.op.opId);
       if (pr) { if (!pr.ok) toast("⚠️ Recusado pelo computador: " + pr.msg, true); }
-      else if (Date.now() - new Date(s.em).getTime() < 30 * 864e5 || !s.enviado) resto.push(s);
+      else if (!s.enviado || Date.now() - new Date(s.em).getTime() < 30 * 864e5) resto.push(s);
     });
     setSaida(resto);
     erroCarga = "";
     if (manual) toast(n ? `${n} lançamento(s) enviado(s). Dados atualizados.` : "Dados atualizados.");
   } catch (e) {
-    if (e.semLogin) { sincronizando = false; return entrar(true); }
     console.error(e);
-    erroCarga = navigator.onLine === false ? "Sem internet — mostrando os últimos dados salvos neste aparelho." : e.message;
+    erroCarga = navigator.onLine === false || e instanceof TypeError ? "Sem internet — mostrando os últimos dados salvos neste aparelho. O que você lançar fica guardado e vai quando a internet voltar." : e.message;
+    if (e.acesso) CHAVE = null;
     if (manual) toast(erroCarga, true);
   } finally {
     sincronizando = false; document.getElementById("btnSync").classList.remove("spin");
@@ -391,10 +343,9 @@ async function atualizar(manual) {
   }
 }
 function enfileirar(op) {
-  const conta = LS.get("conta", {}) || {};
   op.opId = novoId();
   op.criadoEm = new Date().toISOString();
-  op.autor = LS.get("autor", "") || conta.nome || "celular";
+  op.autor = LS.get("autor", "") || "celular";
   const lista = saida(); lista.push({ op, enviado: false, em: op.criadoEm }); setSaida(lista);
   fecharSheet();
   render();
@@ -415,7 +366,7 @@ function render() {
   const app = document.getElementById("app");
   cabecalho();
   if (!RES) {
-    app.innerHTML = `<div class="center"><p>${esc(erroCarga || "Buscando os dados no OneDrive…")}</p>${erroCarga ? `<button class="btn" onclick="atualizar(true)">Tentar de novo</button>` : ""}</div>`;
+    app.innerHTML = `<div class="center"><p>${esc(erroCarga || "Buscando os dados…")}</p>${erroCarga ? `<button class="btn" onclick="atualizar(true)">Tentar de novo</button>` : ""}</div>`;
     return;
   }
   const V = visao();
@@ -487,11 +438,12 @@ function cancelarOp(opId) {
   if (!s.enviado) { setSaida(saida().filter(x => x.op.opId !== opId)); render(); return; }
   (async () => {
     try {
-      const p = await resolverPasta();
-      const nome = `${s.op.criadoEm.replace(/[:.]/g, "-")}_${s.op.opId}.json`;
-      const r = await graph(pastaUrl(p, "fila/" + nome), { method: "DELETE" });
-      if (r.status === 404) { toast("O computador já aplicou esse lançamento — desfaça pelo sistema.", true); await atualizar(false); return; }
-      if (!r.ok && r.status !== 204) throw new Error("Erro " + r.status);
+      const caminho = "/contents/fila/" + encodeURIComponent(nomeArqOp(s.op));
+      const m = await gh(caminho);
+      if (m.status === 404) { toast("O computador já aplicou esse lançamento — desfaça pelo sistema.", true); await atualizar(false); return; }
+      const { sha } = await m.json();
+      const r = await gh(caminho, { method: "DELETE", body: JSON.stringify({ message: "celular: desfeito", sha }) });
+      if (!r.ok) throw new Error("GitHub " + r.status);
       setSaida(saida().filter(x => x.op.opId !== opId));
       toast("Lançamento retirado da fila."); render();
     } catch (e) { toast("Não consegui desfazer: " + e.message, true); }
@@ -664,54 +616,70 @@ function salvarLancamento() {
 }
 
 // ---------- configurações ----------
+function formAcesso(a, msg, primeiraVez) {
+  a = a || {};
+  return `${msg ? `<div class="alert red">${esc(msg)}</div>` : ""}
+    <label class="f"><span>Seu nome (aparece em cada lançamento)</span><input id="ac-nome" value="${esc(LS.get("autor", "") || "")}" placeholder="Ex.: Raphael" autocomplete="name"></label>
+    <label class="f"><span>Repositório</span><input id="ac-repo" value="${esc(a.repo || CFG.repo)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label class="f"><span>Chave de acesso do GitHub</span><input id="ac-token" type="password" value="${esc(a.token || "")}" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+    <label class="f"><span>Senha dos dados (a mesma do computador)</span><input id="ac-senha" type="password" value="${esc(a.senha || "")}" autocomplete="current-password"></label>
+    <button class="btn" id="ac-btn" onclick="salvarAcesso(${primeiraVez ? "true" : "false"})">${primeiraVez ? "Entrar" : "Salvar"}</button>`;
+}
+async function salvarAcesso(primeiraVez) {
+  const a = { repo: document.getElementById("ac-repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, ""), token: document.getElementById("ac-token").value.trim(), senha: document.getElementById("ac-senha").value };
+  const nome = document.getElementById("ac-nome").value.trim();
+  if (!nome) return toast("Informe seu nome.", true);
+  if (!a.repo || !a.token || !a.senha) return toast("Preencha repositório, chave e senha.", true);
+  const btn = document.getElementById("ac-btn"); btn.disabled = true; btn.textContent = "Conferindo…";
+  try {
+    const k = await abrirChave(a);
+    LS.set("acesso", a); LS.set("autor", nome); CHAVE = k;
+    if (!primeiraVez) fecharSheet();
+    iniciarApp();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = primeiraVez ? "Entrar" : "Salvar";
+    toast(e instanceof TypeError ? "Sem internet." : e.message, true);
+  }
+}
 function abrirConfig() {
-  const conta = LS.get("conta", {}) || {};
-  abrirSheet(`<h3>Configurações</h3>
-    <label class="f" style="margin-top:12px"><span>Seu nome (aparece em cada lançamento)</span><input id="cfg-nome" value="${esc(LS.get("autor", "") || conta.nome || "")}"></label>
-    <button class="btn" onclick="LS.set('autor', document.getElementById('cfg-nome').value.trim()); toast('Salvo.'); fecharSheet()">Salvar nome</button>
-    <div class="kv" style="margin-top:14px"><span>Conta Microsoft</span><span>${esc(conta.email || "—")}</span></div>
-    <div class="kv"><span>Pasta</span><span>${esc(CFG.pasta)}</span></div>
-    <div class="kv"><span>Na fila (deste aparelho)</span><span>${saida().length}</span></div>
-    <button class="btn sec" onclick="LS.del('pasta');fecharSheet();atualizar(true)">Procurar a pasta de novo</button>
-    <button class="btn danger" onclick="sair()">Sair da conta</button>
+  const a = ACESSO();
+  if (!a) return;
+  abrirSheet(`<h3>Configurações</h3><div style="height:10px"></div>${formAcesso(a, "", false)}
+    <div class="kv" style="margin-top:14px"><span>Lançamentos deste aparelho ainda na fila</span><span>${saida().length}</span></div>
+    <button class="btn danger" onclick="sair()">Sair deste aparelho</button>
     <p style="font-size:12px;color:var(--muted)">Para instalar: no Safari, toque em Compartilhar → "Adicionar à Tela de Início".</p>`);
 }
 function sair() {
   if (saida().some(s => !s.enviado) && !confirm("Há lançamentos ainda não enviados neste aparelho. Sair mesmo assim? (eles serão perdidos)")) return;
-  ["tok", "conta", "pasta", "resumo", "saida", "filaCache"].forEach(k => LS.del(k));
-  location.replace(REDIRECT);
+  ["acesso", "resumo", "saida", "filaCache"].forEach(k => LS.del(k));
+  location.reload();
 }
 function telaEntrar(msg) {
   document.getElementById("nav").style.display = "none";
-  document.getElementById("app").innerHTML = `<div class="center">
-    <div style="font-size:48px">💰</div><h2>Sistema Financeiro</h2>
-    <p>Entre com a conta Microsoft que tem acesso à pasta <b>${esc(CFG.pasta)}</b> no OneDrive.</p>
-    ${msg ? `<div class="alert red">${esc(msg)}</div>` : ""}
-    <button class="btn" onclick="entrar(false)">Entrar com a conta Microsoft</button></div>`;
-}
-async function carregarConta() {
-  if (LS.get("conta", null)) return;
-  const r = await graph("/me?$select=displayName,userPrincipalName,mail");
-  if (!r.ok) return;
-  const j = await r.json();
-  LS.set("conta", { nome: (j.displayName || "").split(" ")[0], email: j.mail || j.userPrincipalName || "" });
+  document.getElementById("app").innerHTML = `<div class="card" style="margin-top:8px">
+    <div style="text-align:center;font-size:44px">💰</div>
+    <h2 style="justify-content:center">Sistema Financeiro</h2>
+    <p style="color:var(--muted);font-size:14px;margin-top:0">Use a mesma chave de acesso e a mesma senha que foram configuradas no sistema do computador (Cadastros → App do celular). Isso fica guardado só neste aparelho.</p>
+    ${formAcesso(null, msg, true)}</div>`;
 }
 
 // ---------- início ----------
-(async function iniciar() {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  if (!CFG.clientId) { document.getElementById("app").innerHTML = `<div class="center"><p>App ainda não configurado: falta o <b>clientId</b> em config.js.</p></div>`; return; }
-  try { await tratarRetornoLogin(); }
-  catch (e) { return telaEntrar(e.message); }
-  if (!LS.get("tok", null)) return telaEntrar();
+let appIniciado = false;
+function iniciarApp() {
   document.getElementById("nav").style.display = "";
   render();
-  try { await carregarConta(); } catch (e) { if (e.semLogin) return entrar(true); }
-  if (!LS.get("autor", "")) { const c = LS.get("conta", {}) || {}; if (c.nome) LS.set("autor", c.nome); }
-  await atualizar(false);
+  atualizar(false);
+  if (appIniciado) return;
+  appIniciado = true;
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizar(false); });
   window.addEventListener("online", () => atualizar(false));
   setInterval(() => { if (document.visibilityState === "visible") atualizar(false); }, 3 * 60 * 1000);
+}
+(function iniciar() {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (!window.CompressionStream || !crypto.subtle) { document.getElementById("app").innerHTML = `<div class="center"><p>Este navegador é antigo demais. Atualize o iOS (16.4 ou mais novo) ou use outro navegador.</p></div>`; return; }
+  if (!ACESSO()) return telaEntrar();
+  iniciarApp();
 })();
 </script>
 </body>

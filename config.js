@@ -1,7 +1,5 @@
-// Configuração do app. O clientId vem do registro do app na Microsoft (portal.azure.com →
-// Registros de aplicativo). Não é segredo: só identifica o app no login.
+// Configuração do app: repositório PRIVADO do GitHub por onde passam os dados (criptografados).
+// A chave de acesso e a senha NÃO ficam aqui — cada aparelho digita uma vez e guarda só nele.
 window.CEL_CONFIG = {
-  clientId: "",
-  tenant: "consumers",                 // contas Microsoft pessoais (Outlook/Hotmail/OneDrive pessoal)
-  pasta: "Sistema Financeiro - Celular" // pasta na raiz do OneDrive (ou atalho dela, para quem recebeu o compartilhamento)
+  repo: "rcardstos/financeiro-dados"
 };
