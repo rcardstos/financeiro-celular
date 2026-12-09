@@ -81,7 +81,7 @@
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
   .seg button { border: 0; background: transparent; color: var(--txt); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
   .seg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: var(--safe-b); }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); padding-bottom: var(--safe-b); }
   nav button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; padding: 8px 0 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   nav button b { font-size: 21px; line-height: 1; font-weight: 400; }
   nav button.on { color: var(--acc); font-weight: 700; }
@@ -104,6 +104,26 @@
   .center p { color: var(--muted); }
   .neg { color: var(--red); } .pos { color: var(--grn); }
   .search { margin-bottom: 8px; }
+  .opt { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--txt); font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; margin-bottom: 6px; cursor: pointer; }
+  .opt small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .opt.on { border: 2px solid var(--acc); background: var(--acc-soft); padding: 9px 11px; }
+  /* painel: cores validadas (azul = receitas, laranja = despesas) */
+  .viz { --s-rec: #257de0; --s-desp: #f47230; --grid: #e5e7eb; }
+  @media (prefers-color-scheme: dark) { .viz { --s-rec: #338ced; --s-desp: #e76624; --grid: #263040; } }
+  .viz svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+  .viz text { fill: var(--muted); font-size: 10px; }
+  .viz text.on { fill: var(--txt); font-weight: 700; }
+  .leg { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
+  .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .hbar { margin: 8px 0; }
+  .hbar .lb { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .hbar .lb span:last-child { font-weight: 700; white-space: nowrap; }
+  .hbar .tr { height: 8px; border-radius: 99px; background: var(--bg); margin-top: 3px; overflow: hidden; }
+  .hbar .tr i { display: block; height: 100%; border-radius: 99px; background: var(--s-desp); }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tb th, table.tb td { padding: 6px 4px; text-align: right; border-top: 1px solid var(--line); }
+  table.tb th:first-child, table.tb td:first-child { text-align: left; }
+  table.tb th { color: var(--muted); font-weight: 600; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -119,6 +139,7 @@
   <button data-tab="lancar" class="plus" onclick="irPara('lancar')"><b>+</b>Lançar</button>
   <button data-tab="receber" onclick="irPara('receber')"><b>↓</b>Receber</button>
   <button data-tab="cartoes" onclick="irPara('cartoes')"><b>▭</b>Cartões</button>
+  <button data-tab="painel" onclick="irPara('painel')"><b>▥</b>Painel</button>
 </nav>
 <div id="sheetRoot"></div>
 <script>
@@ -244,10 +265,10 @@ function visao() {
   pend.forEach(op => {
     if (op.tipo === "baixa") {
       const c = contas.find(x => x.id === op.itemId && x.t === (op.conta === "receber" ? "r" : "p"));
-      if (c) { c.pg = r2(c.pg + op.valor); if (c.pg > c.tot) c.tot = c.pg; c.dp = op.data; c.pend = op; }
+      if (c) { c.pg = r2(c.pg + op.valor); if (c.pg > c.tot || ["desconto", "provisao"].includes(op.diferenca)) c.tot = c.pg; c.dp = op.data; c.pend = op; }
     } else if (op.tipo === "baixaFatura") {
       const f = faturas.find(x => x.cardId === op.cardId && x.y === op.year && x.m === op.month);
-      if (f) { f.pg = r2(f.pg + op.valor); f.dp = op.data; f.pend = op; }
+      if (f) { f.pg = r2(f.pg + op.valor); if (op.diferenca === "desconto") f.pg = Math.max(f.pg, f.tot); f.dp = op.data; f.pend = op; }
     } else if (op.tipo === "lancamento") {
       contas.push({ t: op.conta === "receber" ? "r" : "p", id: "op:" + op.opId, d: op.descricao, c: op.categoria, cc: op.centroCustoId, v: op.vencimento, tot: op.valor, pg: op.pago ? op.valor : 0, dp: op.pago ? (op.dataPagamento || op.vencimento) : "", fp: op.formaPagamento, tp: "A", pend: op, novo: true });
     } else if (op.tipo === "compraCartao") {
@@ -378,6 +399,7 @@ function render() {
   else if (aba === "pagar" || aba === "receber") html += telaContas(V, aba === "pagar" ? "p" : "r");
   else if (aba === "cartoes") html += telaCartoes(V);
   else if (aba === "lancar") html += telaLancar();
+  else if (aba === "painel") html += telaPainel();
   app.innerHTML = html;
   if (aba === "lancar") posRenderLancar();
 }
@@ -521,20 +543,51 @@ function abrirConta(id, t) {
     h += `<div style="margin-top:14px"><b>${pagar ? "Dar baixa (paguei)" : "Dar baixa (recebi)"}</b></div>
     <div class="two" style="margin-top:8px">
       <label class="f"><span>Data</span><input type="date" id="bx-data" value="${hojeIso()}"></label>
-      <label class="f"><span>Valor ${pagar ? "pago" : "recebido"}</span><input id="bx-valor" inputmode="decimal" value="${valorInput(rest)}"></label>
+      <label class="f"><span>Valor ${pagar ? "pago" : "recebido"}</span><input id="bx-valor" inputmode="decimal" value="${valorInput(rest)}" oninput="difAtualizar()"></label>
     </div>
+    <div id="bx-dif"></div>
     <label class="f"><span>Forma de pagamento</span><select id="bx-forma">${opcoes(RES.formas || [], c.fp || "PIX/Transferência", "—")}</select></label>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 6px">Valor menor = baixa parcial. Valor maior = a diferença entra como multa/juros.</p>
     <button class="btn" onclick="confirmarBaixa('${esc(c.id)}','${t}')">Confirmar ${pagar ? "pagamento" : "recebimento"}</button>`;
   }
   h += `<button class="btn sec" onclick="fecharSheet()">Fechar</button>`;
+  difCtx = { rest, tot: c.tot, pagar, fatura: false, verbo: pagar ? "pago" : "recebido" }; difEscolha = "";
   abrirSheet(h);
+  difAtualizar();
+}
+// Valor diferente do previsto: o que fazer com a diferença (o computador aplica do mesmo jeito que o sistema).
+let difCtx = null, difEscolha = "";
+function difOpcoes() {
+  const el = document.getElementById(difCtx.fatura ? "fx-valor" : "bx-valor");
+  const v = parseValor(el ? el.value : ""), dif = r2(v - difCtx.rest), abs = fmt(Math.abs(dif));
+  if (!(v > 0) || Math.abs(dif) < 0.01) return { dif: 0, ops: [] };
+  const ops = [];
+  if (dif > 0) {
+    if (!difCtx.fatura) {
+      ops.push(["juros", `Lançar ${abs} como ${difCtx.pagar ? "multa/juros" : "juros/acréscimo"}`, "O valor previsto continua igual."]);
+      ops.push(["provisao", `Ajustar o valor previsto para ${fmt(r2(difCtx.tot + dif))}`, "Ex.: o valor mudou neste mês."]);
+    }
+  } else {
+    ops.push(["parcial", "É um pagamento parcial", `Fica ${abs} em aberto.`]);
+    ops.push(["desconto", `Lançar ${abs} como desconto`, "Fica quitada; o valor previsto continua igual."]);
+    if (!difCtx.fatura) ops.push(["provisao", `Ajustar o valor previsto para ${fmt(r2(difCtx.tot + dif))}`, "Fica quitada. Ex.: o valor mudou neste mês."]);
+  }
+  return { dif, ops };
+}
+function difAtualizar() {
+  const box = document.getElementById("bx-dif") || document.getElementById("fx-dif");
+  if (!box || !difCtx) return;
+  const { dif, ops } = difOpcoes();
+  if (!ops.length) { difEscolha = ""; box.innerHTML = dif > 0 && difCtx.fatura ? `<p style="font-size:12px;color:var(--muted);margin:0 0 8px">Valor maior que a fatura: fica registrado o que foi pago.</p>` : ""; return; }
+  if (!ops.some(o => o[0] === difEscolha)) difEscolha = ops[0][0];
+  box.innerHTML = `<div style="font-size:13px;margin:0 0 6px"><b>${dif > 0 ? "Maior" : "Menor"} que o previsto em ${fmt(Math.abs(dif))}.</b> O que fazer com a diferença?</div>` +
+    ops.map(o => `<button class="opt ${o[0] === difEscolha ? "on" : ""}" onclick="difEscolha='${o[0]}';difAtualizar()">${esc(o[1])}<small>${esc(o[2])}</small></button>`).join("") + `<div style="height:6px"></div>`;
 }
 function confirmarBaixa(id, t) {
   const valor = parseValor(document.getElementById("bx-valor").value), data = document.getElementById("bx-data").value;
   if (!(valor > 0)) return toast("Informe o valor.", true);
   if (!data) return toast("Informe a data.", true);
-  enfileirar({ tipo: "baixa", conta: t === "p" ? "pagar" : "receber", itemId: id, data, valor, formaPagamento: document.getElementById("bx-forma").value });
+  difAtualizar();
+  enfileirar({ tipo: "baixa", conta: t === "p" ? "pagar" : "receber", itemId: id, data, valor, formaPagamento: document.getElementById("bx-forma").value, diferenca: difEscolha });
 }
 function abrirFatura(cardId, y, m) {
   const f = visao().faturas.find(x => x.cardId === cardId && x.y === y && x.m === m);
@@ -546,18 +599,78 @@ function abrirFatura(cardId, y, m) {
   if (!quitada(f)) h += `<div style="margin-top:14px"><b>Paguei esta fatura</b></div>
     <div class="two" style="margin-top:8px">
       <label class="f"><span>Data</span><input type="date" id="fx-data" value="${hojeIso()}"></label>
-      <label class="f"><span>Valor pago</span><input id="fx-valor" inputmode="decimal" value="${valorInput(rest)}"></label>
+      <label class="f"><span>Valor pago</span><input id="fx-valor" inputmode="decimal" value="${valorInput(rest)}" oninput="difAtualizar()"></label>
     </div>
+    <div id="fx-dif"></div>
     <button class="btn" onclick="confirmarFatura('${esc(cardId)}',${y},${m})">Confirmar pagamento da fatura</button>`;
   h += `<div style="margin-top:16px"><b>Compras (${f.compras.length})</b></div>` +
     (f.compras.length ? f.compras.map(c => `<div class="kv"><span>${dBr(c.data)} · ${esc(c.d)}${c.pc ? ` (${c.pc})` : ""}${c.pend ? " ⏳" : ""}</span><span>${fmt(c.v)}</span></div>`).join("") : `<div class="empty">Sem compras detalhadas.</div>`);
   h += `<button class="btn sec" onclick="fecharSheet()">Fechar</button>`;
+  difCtx = { rest, pagar: true, fatura: true, verbo: "pago" }; difEscolha = "";
   abrirSheet(h);
+  difAtualizar();
 }
 function confirmarFatura(cardId, y, m) {
   const valor = parseValor(document.getElementById("fx-valor").value), data = document.getElementById("fx-data").value;
   if (!(valor > 0) || !data) return toast("Informe data e valor.", true);
-  enfileirar({ tipo: "baixaFatura", cardId, year: y, month: m, data, valor });
+  difAtualizar();
+  enfileirar({ tipo: "baixaFatura", cardId, year: y, month: m, data, valor, diferenca: difEscolha });
+}
+
+// ---------- painel ----------
+let painelModo = "prev", painelSel = -1, painelTabela = false;
+function barra(x, y, w, h, r) { // barra com o topo arredondado, apoiada na base
+  if (h <= 0) return "";
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+const kFmt = v => Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "k" : Math.round(v).toLocaleString("pt-BR");
+function telaPainel() {
+  const P = RES.painel;
+  if (!P || !P.meses || !P.meses.length) return `<div class="card"><div class="empty">O painel aparece depois que o sistema do computador for atualizado e abrir de novo.</div></div>`;
+  const real = painelModo === "real";
+  const ms = P.meses.map(x => ({ ...x, R: real ? x.recR : x.rec, D: real ? x.despR : r2(x.desp + x.cart), I: real ? x.invR : x.inv }));
+  const hoje = new Date(), atual = ms.findIndex(x => x.y === hoje.getFullYear() && x.m === hoje.getMonth());
+  if (painelSel < 0 || painelSel >= ms.length) painelSel = atual >= 0 ? atual : 0;
+  const sel = ms[painelSel];
+  // gráfico de colunas: receitas × despesas por mês (um eixo só)
+  const W = 360, H = 190, top = 10, base = 160, esq = 30, larg = (W - esq) / ms.length;
+  const max = Math.max(1, ...ms.map(x => Math.max(x.R, x.D)));
+  const passo = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000].find(p => max / p <= 4) || Math.ceil(max / 4);
+  const topo = Math.ceil(max / passo) * passo, y = v => base - (v / topo) * (base - top);
+  let svg = "";
+  for (let v = 0; v <= topo + 0.01; v += passo) svg += `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${esq - 4}" y="${y(v) + 3}" text-anchor="end">${kFmt(v)}</text>`;
+  ms.forEach((x, i) => {
+    const x0 = esq + i * larg, bw = Math.min(11, (larg - 8) / 2), meio = x0 + larg / 2, on = i === painelSel;
+    if (on) svg += `<rect x="${x0 + 1}" y="${top - 6}" width="${larg - 2}" height="${base - top + 24}" rx="6" fill="var(--bg)"/>`;
+    svg += `<path d="${barra(meio - bw - 1, y(x.R), bw, base - y(x.R), 3)}" fill="var(--s-rec)"/>`;
+    svg += `<path d="${barra(meio + 1, y(x.D), bw, base - y(x.D), 3)}" fill="var(--s-desp)"/>`;
+    svg += `<text x="${meio}" y="${base + 13}" text-anchor="middle" class="${on ? "on" : ""}">${MESES[x.m]}</text>`;
+    if (x.m === 0 || i === 0) svg += `<text x="${meio}" y="${base + 25}" text-anchor="middle">${x.y}</text>`;
+    svg += `<rect x="${x0}" y="0" width="${larg}" height="${H}" fill="transparent" style="cursor:pointer" onclick="painelSel=${i};render()"><title>${MESES_LONGO[x.m]} ${x.y}: receitas ${fmt(x.R)}, despesas ${fmt(x.D)}</title></rect>`;
+  });
+  svg += `<line x1="${esq}" x2="${W}" y1="${base}" y2="${base}" stroke="var(--muted)" stroke-width="1"/>`;
+  const saldo = r2(sel.R - sel.D), aposInv = r2(saldo - sel.I);
+  const seg = `<div class="seg"><button class="${!real ? "on" : ""}" onclick="painelModo='prev';render()">Previsto</button><button class="${real ? "on" : ""}" onclick="painelModo='real';render()">Realizado</button></div>`;
+  let h = seg + `<div class="card viz"><h2>Receitas × despesas <small>toque num mês</small></h2>
+    <div class="leg"><span><i style="background:var(--s-rec)"></i>Receitas</span><span><i style="background:var(--s-desp)"></i>Despesas + cartão</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Receitas e despesas por mês">${svg}</svg>
+    <div style="text-align:right;margin-top:6px"><button class="chip" onclick="painelTabela=!painelTabela;render()">${painelTabela ? "Ocultar tabela" : "Ver em tabela"}</button></div>
+    ${painelTabela ? `<table class="tb" style="margin-top:8px"><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr>${ms.map(x => `<tr><td>${MESES[x.m]}/${String(x.y).slice(2)}</td><td>${fmt(x.R)}</td><td>${fmt(x.D)}</td><td class="${x.R - x.D < 0 ? "neg" : ""}">${fmt(r2(x.R - x.D))}</td></tr>`).join("")}</table>` : ""}
+  </div>`;
+  h += `<div class="card"><h2>${MESES_LONGO[sel.m]} ${sel.y} <small>${real ? "já pago / recebido" : "previsto no sistema"}</small></h2>
+    <div class="grid2">
+      <div class="kpi"><div class="l">Receitas</div><div class="v">${fmt(sel.R)}</div></div>
+      <div class="kpi"><div class="l">Despesas + cartão</div><div class="v">${fmt(sel.D)}</div>${real ? "" : `<div class="s">contas ${fmt(sel.desp)} · cartão ${fmt(sel.cart)}</div>`}</div>
+      <div class="kpi"><div class="l">Saldo do mês</div><div class="v ${saldo < 0 ? "neg" : "pos"}">${fmt(saldo)}</div></div>
+      <div class="kpi"><div class="l">Após investimentos</div><div class="v ${aposInv < 0 ? "neg" : ""}">${fmt(aposInv)}</div><div class="s">investimentos ${fmt(sel.I)}</div></div>
+    </div></div>`;
+  const cats = sel.cats || [];
+  if (cats.length) {
+    const mx = cats[0][1] || 1;
+    h += `<div class="card viz"><h2>Maiores gastos de ${MESES_LONGO[sel.m]} <small>previsto · contas + cartão</small></h2>${cats.map(([c, v]) => `<div class="hbar"><div class="lb"><span>${esc(c || "Sem categoria")}</span><span>${fmt(v)}</span></div><div class="tr"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join("")}</div>`;
+  }
+  return h;
 }
 
 // ---------- lançar ----------
