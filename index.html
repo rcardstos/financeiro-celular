@@ -618,7 +618,7 @@ function confirmarFatura(cardId, y, m) {
 }
 
 // ---------- painel ----------
-let painelModo = "prev", painelSel = -1, painelTabela = false;
+let painelModo = "t", painelSel = -1, painelTabela = false; // a = previsto (só pendente), r = realizado, t = os dois
 function barra(x, y, w, h, r) { // barra com o topo arredondado, apoiada na base
   if (h <= 0) return "";
   r = Math.min(r, w / 2, h);
@@ -628,8 +628,10 @@ const kFmt = v => Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { max
 function telaPainel() {
   const P = RES.painel;
   if (!P || !P.meses || !P.meses.length) return `<div class="card"><div class="empty">O painel aparece depois que o sistema do computador for atualizado e abrir de novo.</div></div>`;
-  const real = painelModo === "real";
-  const ms = P.meses.map(x => ({ ...x, R: real ? x.recR : x.rec, D: real ? x.despR : r2(x.desp + x.cart), I: real ? x.invR : x.inv }));
+  if (!P.meses[0].a) return `<div class="card"><div class="empty">Feche e abra o sistema no computador para atualizar o painel.</div></div>`;
+  const md = painelModo;
+  const ms = P.meses.map(x => { const v = x[md]; return { y: x.y, m: x.m, desp: v.desp, cart: v.cart, cats: v.cats, R: v.rec, D: r2(v.desp + v.cart), I: v.inv }; });
+  const nomeModo = { a: "só o que ainda está pendente", r: "já pago / recebido", t: "previsto + realizado" }[md];
   const hoje = new Date(), atual = ms.findIndex(x => x.y === hoje.getFullYear() && x.m === hoje.getMonth());
   if (painelSel < 0 || painelSel >= ms.length) painelSel = atual >= 0 ? atual : 0;
   const sel = ms[painelSel];
@@ -651,24 +653,24 @@ function telaPainel() {
   });
   svg += `<line x1="${esq}" x2="${W}" y1="${base}" y2="${base}" stroke="var(--muted)" stroke-width="1"/>`;
   const saldo = r2(sel.R - sel.D), aposInv = r2(saldo - sel.I);
-  const seg = `<div class="seg"><button class="${!real ? "on" : ""}" onclick="painelModo='prev';render()">Previsto</button><button class="${real ? "on" : ""}" onclick="painelModo='real';render()">Realizado</button></div>`;
+  const seg = `<div class="seg">${[["a", "Previsto"], ["r", "Realizado"], ["t", "Prev. + real."]].map(([k, n]) => `<button class="${md === k ? "on" : ""}" onclick="painelModo='${k}';render()">${n}</button>`).join("")}</div>`;
   let h = seg + `<div class="card viz"><h2>Receitas × despesas <small>toque num mês</small></h2>
     <div class="leg"><span><i style="background:var(--s-rec)"></i>Receitas</span><span><i style="background:var(--s-desp)"></i>Despesas + cartão</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Receitas e despesas por mês">${svg}</svg>
     <div style="text-align:right;margin-top:6px"><button class="chip" onclick="painelTabela=!painelTabela;render()">${painelTabela ? "Ocultar tabela" : "Ver em tabela"}</button></div>
     ${painelTabela ? `<table class="tb" style="margin-top:8px"><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr>${ms.map(x => `<tr><td>${MESES[x.m]}/${String(x.y).slice(2)}</td><td>${fmt(x.R)}</td><td>${fmt(x.D)}</td><td class="${x.R - x.D < 0 ? "neg" : ""}">${fmt(r2(x.R - x.D))}</td></tr>`).join("")}</table>` : ""}
   </div>`;
-  h += `<div class="card"><h2>${MESES_LONGO[sel.m]} ${sel.y} <small>${real ? "já pago / recebido" : "previsto no sistema"}</small></h2>
+  h += `<div class="card"><h2>${MESES_LONGO[sel.m]} ${sel.y} <small>${nomeModo}</small></h2>
     <div class="grid2">
       <div class="kpi"><div class="l">Receitas</div><div class="v">${fmt(sel.R)}</div></div>
-      <div class="kpi"><div class="l">Despesas + cartão</div><div class="v">${fmt(sel.D)}</div>${real ? "" : `<div class="s">contas ${fmt(sel.desp)} · cartão ${fmt(sel.cart)}</div>`}</div>
+      <div class="kpi"><div class="l">Despesas + cartão</div><div class="v">${fmt(sel.D)}</div><div class="s">contas ${fmt(sel.desp)} · cartão ${fmt(sel.cart)}</div></div>
       <div class="kpi"><div class="l">Saldo do mês</div><div class="v ${saldo < 0 ? "neg" : "pos"}">${fmt(saldo)}</div></div>
       <div class="kpi"><div class="l">Após investimentos</div><div class="v ${aposInv < 0 ? "neg" : ""}">${fmt(aposInv)}</div><div class="s">investimentos ${fmt(sel.I)}</div></div>
     </div></div>`;
   const cats = sel.cats || [];
   if (cats.length) {
     const mx = cats[0][1] || 1;
-    h += `<div class="card viz"><h2>Maiores gastos de ${MESES_LONGO[sel.m]} <small>previsto · contas + cartão</small></h2>${cats.map(([c, v]) => `<div class="hbar"><div class="lb"><span>${esc(c || "Sem categoria")}</span><span>${fmt(v)}</span></div><div class="tr"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join("")}</div>`;
+    h += `<div class="card viz"><h2>Maiores gastos de ${MESES_LONGO[sel.m]} <small>${nomeModo}</small></h2>${cats.map(([c, v]) => `<div class="hbar"><div class="lb"><span>${esc(c || "Sem categoria")}</span><span>${fmt(v)}</span></div><div class="tr"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join("")}</div>`;
   }
   return h;
 }
