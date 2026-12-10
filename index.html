@@ -92,7 +92,7 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
   .seg button { border: 0; background: transparent; color: var(--txt); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
   .seg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); padding-bottom: var(--safe-b); }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(7, 1fr); padding-bottom: var(--safe-b); }
   nav button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; padding: 8px 0 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   nav button b { font-size: 21px; line-height: 1; font-weight: 400; }
   nav button.on { color: var(--acc); font-weight: 700; }
@@ -126,11 +126,18 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   .viz text.on { fill: var(--txt); font-weight: 700; }
   .leg { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
   .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .kpi.tap { cursor: pointer; border: 2px solid transparent; }
+  .kpi.tap.sel { border-color: var(--acc); background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .kpi.tap .l::after { content: " ›"; }
   .hbar { margin: 8px 0; }
+  .hbar.tap { cursor: pointer; padding: 4px 2px; margin: 4px -2px; border-radius: 8px; }
+  .hbar.tap:active { background: var(--bg); }
+  .hbar .lb span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hbar .lb { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
   .hbar .lb span:last-child { font-weight: 700; white-space: nowrap; }
   .hbar .tr { height: 8px; border-radius: 99px; background: var(--bg); margin-top: 3px; overflow: hidden; }
   .hbar .tr i { display: block; height: 100%; border-radius: 99px; background: var(--s-desp); }
+  .hbar .tr i.rec { background: var(--s-rec); } .hbar .tr i.inv { background: var(--acc); }
   table.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
   table.tb th, table.tb td { padding: 6px 4px; text-align: right; border-top: 1px solid var(--line); }
   table.tb th:first-child, table.tb td:first-child { text-align: left; }
@@ -150,6 +157,7 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   <button data-tab="lancar" class="plus" onclick="irPara('lancar')"><b>+</b>Lançar</button>
   <button data-tab="receber" onclick="irPara('receber')"><b>↓</b>Receber</button>
   <button data-tab="cartoes" onclick="irPara('cartoes')"><b>▭</b>Cartões</button>
+  <button data-tab="invest" onclick="irPara('invest')"><b>↗</b>Invest.</button>
   <button data-tab="painel" onclick="irPara('painel')"><b>▥</b>Painel</button>
 </nav>
 <div id="sheetRoot"></div>
@@ -272,8 +280,14 @@ function visao() {
   if (!RES) return null;
   const contas = RES.contas.map(c => ({ ...c }));
   const faturas = RES.faturas.map(f => ({ ...f, compras: f.compras.slice() }));
+  const invest = (RES.invest || []).map(a => ({ ...a, aportes: a.aportes.map(x => ({ ...x })) }));
   const pend = pendentes();
   pend.forEach(op => {
+    if (op.tipo === "baixaAporte") {
+      const a = invest.find(x => x.id === op.accountId), ap = a && a.aportes.find(x => x.id === op.aporteId);
+      if (ap) { ap.v = op.valor; ap.vr = op.valor; ap.dr = op.data; ap.pend = op; }
+      return;
+    }
     if (op.tipo === "baixa") {
       const c = contas.find(x => x.id === op.itemId && x.t === (op.conta === "receber" ? "r" : "p"));
       if (c) { c.pg = r2(c.pg + op.valor); if (c.pg > c.tot || ["desconto", "provisao"].includes(op.diferenca)) c.tot = c.pg; c.dp = op.data; c.pend = op; }
@@ -299,7 +313,7 @@ function visao() {
       }
     }
   });
-  return { contas, faturas, pend };
+  return { contas, faturas, pend, invest };
 }
 const quitada = x => x.pg >= x.tot - 0.005;
 function statusConta(c) {
@@ -411,6 +425,7 @@ function render() {
   else if (aba === "cartoes") html += telaCartoes(V);
   else if (aba === "lancar") html += telaLancar();
   else if (aba === "painel") html += telaPainel();
+  else if (aba === "invest") html += telaInvest(V);
   app.innerHTML = html;
   if (aba === "lancar") posRenderLancar();
 }
@@ -461,6 +476,7 @@ function descOp(op) {
   }
   if (op.tipo === "baixaFatura") { const cd = RES.cartoes.find(c => c.id === op.cardId); return `Fatura ${MESES[op.month]}/${op.year} ${cd ? cd.nome : ""} paga ${fmt(op.valor)}`; }
   if (op.tipo === "lancamento") return `${op.conta === "receber" ? "Receita" : "Despesa"}: ${op.descricao} ${fmt(op.valor)}`;
+  if (op.tipo === "baixaAporte") { const ac = (RES.invest || []).find(x => x.id === op.accountId); return `Aporte ${fmt(op.valor)} — ${ac ? ac.nome : "investimento"}`; }
   if (op.tipo === "compraCartao") { const cd = RES.cartoes.find(c => c.id === op.cardId); return `Compra ${cd ? cd.nome : ""}: ${op.descricao} ${fmt(op.valor)}${op.parcelas > 1 ? ` (${op.parcelas}x)` : ""}`; }
   return op.tipo;
 }
@@ -629,6 +645,7 @@ function confirmarFatura(cardId, y, m) {
 }
 
 // ---------- painel ----------
+let painelGrupo = "d", painelTodas = false;
 let painelModo = "t", painelSel = -1, painelTabela = false; // a = previsto (só pendente), r = realizado, t = os dois
 function barra(x, y, w, h, r) { // barra com o topo arredondado, apoiada na base
   if (h <= 0) return "";
@@ -641,7 +658,7 @@ function telaPainel() {
   if (!P || !P.meses || !P.meses.length) return `<div class="card"><div class="empty">O painel aparece depois que o sistema do computador for atualizado e abrir de novo.</div></div>`;
   if (!P.meses[0].a) return `<div class="card"><div class="empty">Feche e abra o sistema no computador para atualizar o painel.</div></div>`;
   const md = painelModo;
-  const ms = P.meses.map(x => { const v = x[md]; return { y: x.y, m: x.m, desp: v.desp, cart: v.cart, cats: v.cats, R: v.rec, D: r2(v.desp + v.cart), I: v.inv }; });
+  const ms = P.meses.map(x => { const v = x[md]; return { y: x.y, m: x.m, desp: v.desp, cart: v.cart, cats: v.cats, it: v.it, R: v.rec, D: r2(v.desp + v.cart), I: v.inv }; });
   const nomeModo = { a: "só o que ainda está pendente", r: "já pago / recebido", t: "previsto + realizado" }[md];
   const hoje = new Date(), atual = ms.findIndex(x => x.y === hoje.getFullYear() && x.m === hoje.getMonth());
   if (painelSel < 0 || painelSel >= ms.length) painelSel = atual >= 0 ? atual : 0;
@@ -673,17 +690,99 @@ function telaPainel() {
   </div>`;
   h += `<div class="card"><h2>${MESES_LONGO[sel.m]} ${sel.y} <small>${nomeModo}</small></h2>
     <div class="grid2">
-      <div class="kpi"><div class="l">Receitas</div><div class="v">${fmt(sel.R)}</div></div>
-      <div class="kpi"><div class="l">Despesas + cartão</div><div class="v">${fmt(sel.D)}</div><div class="s">contas ${fmt(sel.desp)} · cartão ${fmt(sel.cart)}</div></div>
-      <div class="kpi"><div class="l">Saldo do mês</div><div class="v ${saldo < 0 ? "neg" : "pos"}">${fmt(saldo)}</div></div>
-      <div class="kpi"><div class="l">Após investimentos</div><div class="v ${aposInv < 0 ? "neg" : ""}">${fmt(aposInv)}</div><div class="s">investimentos ${fmt(sel.I)}</div></div>
+      ${[["r", "Receitas", sel.R], ["d", "Despesas (contas)", sel.desp], ["c", "Cartão", sel.cart], ["i", "Investimentos", sel.I]].map(([g, n, v]) => `<div class="kpi tap ${painelGrupo === g ? "sel" : ""}" onclick="painelGrupo='${g}';painelTodas=false;render()"><div class="l">${n}</div><div class="v">${fmt(v)}</div></div>`).join("")}
+      <div class="kpi"><div class="l">Saldo do mês</div><div class="v ${saldo < 0 ? "neg" : "pos"}">${fmt(saldo)}</div><div class="s">receitas − despesas − cartão</div></div>
+      <div class="kpi"><div class="l">Após investimentos</div><div class="v ${aposInv < 0 ? "neg" : ""}">${fmt(aposInv)}</div></div>
     </div></div>`;
-  const cats = sel.cats || [];
-  if (cats.length) {
-    const mx = cats[0][1] || 1;
-    h += `<div class="card viz"><h2>Maiores gastos de ${MESES_LONGO[sel.m]} <small>${nomeModo}</small></h2>${cats.map(([c, v]) => `<div class="hbar"><div class="lb"><span>${esc(c || "Sem categoria")}</span><span>${fmt(v)}</span></div><div class="tr"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join("")}</div>`;
-  }
+  h += painelCategorias(sel, nomeModo);
   return h;
+}
+const GRUPOS = { r: ["Principais receitas", "receita", "rec"], d: ["Principais despesas", "despesa", ""], c: ["Principais gastos no cartão", "gasto no cartão", ""], i: ["Investimentos", "aporte", "inv"] };
+function catsDoGrupo(sel, g) {
+  const soma = {}, qtd = {};
+  (sel.it || []).forEach(x => { if (x[0] !== g) return; soma[x[1]] = r2((soma[x[1]] || 0) + x[3]); qtd[x[1]] = (qtd[x[1]] || 0) + 1; });
+  return Object.entries(soma).filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1]).map(([c, v]) => [c, v, qtd[c]]);
+}
+function painelCategorias(sel, nomeModo) {
+  const [titulo, , cor] = GRUPOS[painelGrupo];
+  if (!sel.it) return `<div class="card"><div class="empty">Feche e abra o sistema no computador para ver o detalhe por categoria.</div></div>`;
+  const cats = catsDoGrupo(sel, painelGrupo);
+  let h = `<div class="card viz"><h2>${titulo} de ${MESES_LONGO[sel.m]} <small>${nomeModo}</small></h2>`;
+  if (!cats.length) return h + `<div class="empty">Nada neste mês.</div></div>`;
+  const mx = cats[0][1] || 1, LIM = 6, mostra = painelTodas ? cats : cats.slice(0, LIM);
+  h += mostra.map(([c, v, n]) => `<div class="hbar tap" onclick="abrirCategoria(${painelSel},'${painelGrupo}',${esc(JSON.stringify(c))})"><div class="lb"><span>${esc(c)} <small style="color:var(--muted)">· ${n}</small></span><span>${fmt(v)} ›</span></div><div class="tr"><i class="${cor}" style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join("");
+  if (cats.length > LIM) h += `<button class="btn sec" style="margin-top:10px" onclick="painelTodas=!painelTodas;render()">${painelTodas ? "Mostrar só as principais" : `Ver todas as ${cats.length} categorias`}</button>`;
+  h += `<button class="btn sec" style="margin-top:8px" onclick="abrirCategoria(${painelSel},'${painelGrupo}',null)">Ver todos os lançamentos</button>`;
+  return h + `</div>`;
+}
+// Lançamentos de uma categoria (ou de todas) no mês e na visão escolhidos.
+function abrirCategoria(i, g, cat) {
+  const x = RES.painel.meses[i], v = x && x[painelModo];
+  if (!v || !v.it) return;
+  const lista = v.it.filter(l => l[0] === g && (cat == null || l[1] === cat));
+  const tot = r2(lista.reduce((a, l) => a + l[3], 0));
+  const nomeModo = { a: "pendente", r: "realizado", t: "previsto + realizado" }[painelModo];
+  const cor = g === "r" ? "pos" : "";
+  let h = `<h3>${esc(cat == null ? GRUPOS[g][0] : cat)}</h3>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:8px">${MESES_LONGO[x.m]} ${x.y} · ${nomeModo} · ${lista.length} ${lista.length === 1 ? "lançamento" : "lançamentos"}</div>
+    <div class="kv"><span>Total</span><span><b>${fmt(tot)}</b></span></div>`;
+  h += lista.map(l => {
+    const meta = [l[4] ? dBr(l[4]) : "", cat == null ? l[1] : "", l[5] && l[5] !== "-" ? l[5] : ""].filter(Boolean).join(" · ");
+    return `<div class="row" style="cursor:default"><div class="main"><div class="t">${esc(l[2] || "—")}</div><div class="m">${esc(meta)}</div></div><div class="val ${cor}">${fmt(l[3])}</div></div>`;
+  }).join("");
+  h += `<button class="btn sec" style="margin-top:10px" onclick="fecharSheet()">Fechar</button>`;
+  abrirSheet(h);
+}
+
+// ---------- investimentos ----------
+function telaInvest(V) {
+  if (!RES.invest) return `<div class="card"><div class="empty">Feche e abra o sistema no computador para ver os investimentos aqui.</div></div>`;
+  const contas = V.invest;
+  if (!contas.length) return `<div class="card"><div class="empty">Nenhum investimento cadastrado.</div></div>`;
+  const hj = hojeIso(), feito = ap => ap.vr >= ap.v - 0.005;
+  const total = r2(contas.reduce((a, c) => a + c.saldo, 0));
+  const atras = [], prox = [];
+  contas.forEach(c => c.aportes.forEach(ap => { if (!feito(ap)) (ap.data < hj ? atras : prox).push({ c, ap }); }));
+  const porData = (a, b) => a.ap.data.localeCompare(b.ap.data) || a.c.nome.localeCompare(b.c.nome);
+  atras.sort(porData); prox.sort(porData);
+  const prox60 = prox.filter(x => x.ap.data <= isoMais(60));
+  let h = `<div class="card"><div class="grid2">
+    <div class="kpi"><div class="l">Saldo investido hoje</div><div class="v">${fmt(total)}</div></div>
+    <div class="kpi"><div class="l">A fazer até 60 dias</div><div class="v">${fmt(r2([...atras, ...prox60].reduce((a, x) => a + x.ap.v, 0)))}</div><div class="s">${atras.length ? `<span class="neg">${atras.length} atrasado(s)</span>` : "nenhum atrasado"}</div></div>
+  </div></div>`;
+  const linha = ({ c, ap }) => {
+    const ok = feito(ap), st = ap.pend ? `<span class="badge b-blue">⏳ na fila</span>` : ok ? "" : ap.data < hj ? `<span class="badge b-red">Atrasado</span>` : "";
+    return `<div class="row" ${ok ? 'style="cursor:default"' : `onclick="abrirAporte('${esc(c.id)}','${esc(ap.id)}')"`}><div class="main"><div class="t">${esc(c.nome)}</div><div class="m">${ok ? "Feito" : "Previsto"} ${dBrAno(ok ? (ap.dr || ap.data) : ap.data)} ${st}</div></div><div class="val">${fmt(ok ? ap.vr : ap.v)}</div></div>`;
+  };
+  if (atras.length) h += `<div class="grp">Atrasados</div><div class="card">${atras.map(linha).join("")}</div>`;
+  if (prox60.length) h += `<div class="grp">Próximos 60 dias</div><div class="card">${prox60.map(linha).join("")}</div>`;
+  const feitos = []; contas.forEach(c => c.aportes.forEach(ap => { if (feito(ap) && (ap.dr || ap.data) >= isoMais(-60)) feitos.push({ c, ap }); }));
+  feitos.sort((a, b) => (b.ap.dr || b.ap.data).localeCompare(a.ap.dr || a.ap.data));
+  if (feitos.length) h += `<div class="grp">Feitos nos últimos 60 dias</div><div class="card">${feitos.map(linha).join("")}</div>`;
+  h += `<div class="grp">Contas</div><div class="card">${contas.map(c => `<div class="kv"><span>${esc(c.nome)}</span><span><b>${fmt(c.saldo)}</b></span></div>`).join("")}</div>`;
+  return h;
+}
+function isoMais(d) { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); }
+function abrirAporte(accId, apId) {
+  const c = visao().invest.find(x => x.id === accId), ap = c && c.aportes.find(x => x.id === apId);
+  if (!ap) return;
+  abrirSheet(`<h3>${esc(c.nome)}</h3>
+    <div class="kv"><span>Aporte previsto</span><span><b>${fmt(ap.v)}</b></span></div>
+    <div class="kv"><span>Data prevista</span><span>${dBrAno(ap.data)}</span></div>
+    <div style="margin-top:14px"><b>Fiz este aporte</b></div>
+    <div class="two" style="margin-top:8px">
+      <label class="f"><span>Data</span><input type="date" id="ap-data" value="${ap.data}"></label>
+      <label class="f"><span>Valor</span><input id="ap-valor" inputmode="decimal" value="${valorInput(ap.v)}"></label>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px">A data já vem com a data prevista, como no sistema. Se o valor for diferente, o aporte passa a ser o valor informado.</p>
+    <button class="btn" onclick="confirmarAporte('${esc(accId)}','${esc(apId)}')">Confirmar aporte</button>
+    <button class="btn sec" onclick="fecharSheet()">Fechar</button>`);
+}
+function confirmarAporte(accId, apId) {
+  const valor = parseValor(document.getElementById("ap-valor").value), data = document.getElementById("ap-data").value;
+  if (!(valor > 0)) return toast("Informe o valor.", true);
+  if (!data) return toast("Informe a data.", true);
+  enfileirar({ tipo: "baixaAporte", accountId: accId, aporteId: apId, data, valor });
 }
 
 // ---------- lançar ----------
