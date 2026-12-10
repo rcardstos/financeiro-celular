@@ -14,6 +14,17 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <script src="config.js"></script>
+<script>
+// Tema escolhido neste aparelho: "auto" (segue o celular), "claro" ou "escuro".
+function temaEscolhido() { try { return JSON.parse(localStorage.getItem("cel_tema")) || "auto"; } catch (e) { return "auto"; } }
+function aplicarTema() {
+  const t = temaEscolhido();
+  const escuro = t === "escuro" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-tema", escuro ? "escuro" : "claro");
+}
+aplicarTema();
+if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); (mq.addEventListener ? mq.addEventListener("change", aplicarTema) : mq.addListener(aplicarTema)); }
+</script>
 <style>
   :root {
     --bg: #f4f6f8; --card: #fff; --txt: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -21,11 +32,11 @@
     --grn: #166534; --grn-soft: #dcfce7; --blue: #1e40af; --blue-soft: #dbeafe;
     --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0b0f14; --card: #151b23; --txt: #e5e7eb; --muted: #9ca3af; --line: #263040;
+  :root { color-scheme: light; }
+  :root[data-tema="escuro"] { color-scheme: dark; }
+  :root[data-tema="escuro"] { --bg: #0b0f14; --card: #151b23; --txt: #e5e7eb; --muted: #9ca3af; --line: #263040;
       --acc: #2dd4bf; --acc-soft: #134e4a; --red: #f87171; --red-soft: #3b1515; --amb: #fbbf24; --amb-soft: #3a2a0a;
       --grn: #4ade80; --grn-soft: #10291a; --blue: #93c5fd; --blue-soft: #172554; }
-  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { padding-top: var(--safe-t); padding-bottom: calc(68px + var(--safe-b)); }
@@ -62,14 +73,14 @@
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; }
   .chip { border: 1px solid var(--line); background: var(--card); color: var(--txt); padding: 7px 12px; border-radius: 99px; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
   .chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
-  @media (prefers-color-scheme: dark) { .chip.on { color: #0b0f14; } }
+  [data-tema="escuro"] .chip.on { color: #0b0f14; }
   input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--txt); }
   input:focus, select:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
   label.f { display: block; margin-bottom: 10px; }
   label.f > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btn { display: block; width: 100%; border: 0; background: var(--acc); color: #fff; font: inherit; font-weight: 700; padding: 13px; border-radius: 12px; cursor: pointer; margin-top: 6px; }
-  @media (prefers-color-scheme: dark) { .btn { color: #0b0f14; } }
+  [data-tema="escuro"] .btn { color: #0b0f14; }
   .btn.sec { background: var(--bg); color: var(--txt); border: 1px solid var(--line); }
   .btn.danger { background: var(--red-soft); color: var(--red); }
   .btn:disabled { opacity: .5; }
@@ -86,7 +97,7 @@
   nav button b { font-size: 21px; line-height: 1; font-weight: 400; }
   nav button.on { color: var(--acc); font-weight: 700; }
   nav button.plus b { background: var(--acc); color: #fff; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; margin-top: -2px; }
-  @media (prefers-color-scheme: dark) { nav button.plus b { color: #0b0f14; } }
+  [data-tema="escuro"] nav button.plus b { color: #0b0f14; }
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
   .sheet { background: var(--card); width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + var(--safe-b)); }
   .sheet .grab { width: 40px; height: 5px; background: var(--line); border-radius: 99px; margin: 4px auto 12px; }
@@ -109,7 +120,7 @@
   .opt.on { border: 2px solid var(--acc); background: var(--acc-soft); padding: 9px 11px; }
   /* painel: cores validadas (azul = receitas, laranja = despesas) */
   .viz { --s-rec: #257de0; --s-desp: #f47230; --grid: #e5e7eb; }
-  @media (prefers-color-scheme: dark) { .viz { --s-rec: #338ced; --s-desp: #e76624; --grid: #263040; } }
+  [data-tema="escuro"] .viz { --s-rec: #338ced; --s-desp: #e76624; --grid: #263040; }
   .viz svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
   .viz text { fill: var(--muted); font-size: 10px; }
   .viz text.on { fill: var(--txt); font-weight: 700; }
@@ -759,10 +770,21 @@ async function salvarAcesso(primeiraVez) {
 function abrirConfig() {
   const a = ACESSO();
   if (!a) return;
-  abrirSheet(`<h3>Configurações</h3><div style="height:10px"></div>${formAcesso(a, "", false)}
+  abrirSheet(`<h3>Configurações</h3><div style="height:10px"></div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Aparência</div><div class="seg" id="tema-seg">${segTema()}</div>
+    ${formAcesso(a, "", false)}
     <div class="kv" style="margin-top:14px"><span>Lançamentos deste aparelho ainda na fila</span><span>${saida().length}</span></div>
     <button class="btn danger" onclick="sair()">Sair deste aparelho</button>
     <p style="font-size:12px;color:var(--muted)">Para instalar: no Safari, toque em Compartilhar → "Adicionar à Tela de Início".</p>`);
+}
+function segTema() {
+  const t = temaEscolhido();
+  return [["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([k, n]) => `<button class="${t === k ? "on" : ""}" onclick="mudarTema('${k}')">${n}</button>`).join("");
+}
+function mudarTema(k) {
+  localStorage.setItem("cel_tema", JSON.stringify(k));
+  aplicarTema();
+  const el = document.getElementById("tema-seg"); if (el) el.innerHTML = segTema();
 }
 function sair() {
   if (saida().some(s => !s.enviado) && !confirm("Há lançamentos ainda não enviados neste aparelho. Sair mesmo assim? (eles serão perdidos)")) return;
