@@ -31,10 +31,12 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
     --acc: #0f766e; --acc-soft: #ccfbf1; --red: #b91c1c; --red-soft: #fee2e2; --amb: #92400e; --amb-soft: #fef3c7;
     --grn: #166534; --grn-soft: #dcfce7; --blue: #1e40af; --blue-soft: #dbeafe;
     --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    --ok: #1baf7a; --ab: #f0a92e; --at: #e34948; --ring: #e5e7eb;
   }
+  :root[data-tema="escuro"] { --ok: #2cc48d; --ab: #f3b443; --at: #f06463; --ring: #2c313c; }
   :root { color-scheme: light; }
   :root[data-tema="escuro"] { color-scheme: dark; }
-  :root[data-tema="escuro"] { --bg: #0b0f14; --card: #151b23; --txt: #e5e7eb; --muted: #9ca3af; --line: #263040;
+  :root[data-tema="escuro"] { --bg: #0f1115; --card: #181b22; --txt: #eceef3; --muted: #a0a6b6; --line: #2c313c;
       --acc: #2dd4bf; --acc-soft: #134e4a; --red: #f87171; --red-soft: #3b1515; --amb: #fbbf24; --amb-soft: #3a2a0a;
       --grn: #4ade80; --grn-soft: #10291a; --blue: #93c5fd; --blue-soft: #172554; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -142,6 +144,28 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   table.tb th, table.tb td { padding: 6px 4px; text-align: right; border-top: 1px solid var(--line); }
   table.tb th:first-child, table.tb td:first-child { text-align: left; }
   table.tb th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  /* relógios (mesmo padrão do sistema: verde = pago, amarelo = pendente, vermelho = atrasado) */
+  .rel { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .rel.tap { cursor: pointer; } .rel.tap:active { transform: scale(.99); }
+  .rel svg { flex: none; }
+  .rel .tx { flex: 1; min-width: 0; }
+  .rel .tt { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .rel .vv { font-size: 23px; font-weight: 800; letter-spacing: -.01em; margin: 1px 0 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rel .ln { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .rel .ln b { color: var(--txt); font-weight: 600; }
+  .rel .ln.at { color: var(--at); font-weight: 700; } .rel .ln.ok { color: var(--ok); font-weight: 700; }
+  .rel .seta { color: var(--muted); font-size: 20px; flex: none; }
+  .anel-c { font-size: 9px; font-weight: 800; fill: var(--txt); } .anel-s { font-size: 4.2px; fill: var(--muted); }
+  .rels2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .rels2 .rel { margin: 0; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .rels2 .rel .vv { font-size: 19px; }
+  .stchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stc { border: 2px solid transparent; background: var(--card); color: var(--txt); border-radius: 14px; padding: 9px 10px; text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-top: 4px solid var(--c); }
+  .stc .a { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .stc .b { font-size: 15px; font-weight: 800; color: var(--c); margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stc .n { font-size: 11px; color: var(--muted); }
+  .stc.on { border-color: var(--c); border-top-width: 4px; }
+  .stc.dim { opacity: .55; }
 </style>
 </head>
 <body>
@@ -261,6 +285,7 @@ const nomeArqOp = op => `${op.criadoEm.replace(/[:.]/g, "-")}_${op.opId}.json`;
 // ---------- estado do app ----------
 let RES = LS.get("resumo", null);          // último resumo lido
 let FILA_OUTROS = [];                       // operações na fila gravadas por outros aparelhos
+let filtroFat = "abertas";
 let aba = "inicio", filtroContas = "abertas", busca = "", lancTipo = "despesa", sincronizando = false;
 let erroCarga = "";
 const saida = () => LS.get("saida", []);   // minhas operações: { op, enviado, em }
@@ -316,6 +341,40 @@ function visao() {
   return { contas, faturas, pend, invest };
 }
 const quitada = x => x.pg >= x.tot - 0.005;
+// Relógio (anel) em SVG: segs = [{ v, cor }]
+function anel(segs, tam, centro, sub) {
+  const tot = segs.reduce((a, x) => a + Math.max(0, x.v), 0) || 1; let ac = 0;
+  const arcos = segs.filter(x => x.v > 0.004).map(x => { const p = x.v / tot * 100, s = `<circle r="15.9155" cx="18" cy="18" fill="none" stroke="${x.cor}" stroke-width="3.8" stroke-dasharray="${p.toFixed(3)} ${(100 - p).toFixed(3)}" stroke-dashoffset="${(25 - ac).toFixed(3)}"/>`; ac += p; return s; }).join("");
+  return `<svg viewBox="0 0 36 36" width="${tam}" height="${tam}" aria-hidden="true"><circle r="15.9155" cx="18" cy="18" fill="none" stroke="var(--ring)" stroke-width="3.8"/>${arcos}<text x="18" y="${sub ? 17.6 : 18.8}" text-anchor="middle" dominant-baseline="middle" class="anel-c">${centro}</text>${sub ? `<text x="18" y="23.4" text-anchor="middle" dominant-baseline="middle" class="anel-s">${sub}</text>` : ""}</svg>`;
+}
+const pctDe = (a, b) => b > 0.004 ? Math.round(a / b * 100) : 0;
+// Soma por situação: ok (pago), ab (pendente, ainda não venceu), at (atrasado). Parcial: o pago conta em ok.
+function situacao(lista, venc) {
+  const hj = hojeIso(), s = { ok: 0, ab: 0, at: 0, nOk: 0, nAb: 0, nAt: 0 };
+  lista.forEach(x => { const pg = Math.min(x.pg, x.tot);
+    if (quitada(x)) { s.ok += x.tot; s.nOk++; return; }
+    s.ok += pg; if (venc(x) < hj) { s.at += x.tot - pg; s.nAt++; } else { s.ab += x.tot - pg; s.nAb++; } });
+  ["ok", "ab", "at"].forEach(k => s[k] = r2(s[k])); s.tot = r2(s.ok + s.ab + s.at); return s;
+}
+// Itens do mês + os em aberto de meses anteriores (mesma regra do sistema)
+function doMesComAnteriores(lista, venc, mes) { return lista.filter(x => venc(x).startsWith(mes) || (!quitada(x) && venc(x) < mes + "-01")); }
+function relHtml({ ic, tit, s, verbo, falta, onclick, cor, valor, compacto }) {
+  const linhas = [`<div class="ln"><b>${fmt(s.ok)}</b> ${verbo}</div>`];
+  if (s.at > 0.004) linhas.push(`<div class="ln at">⚠ ${fmt(s.at)} atrasado${s.nAt > 1 ? "s" : ""}</div>`);
+  if (s.ab > 0.004) linhas.push(`<div class="ln">${fmt(s.ab)} ${falta}</div>`);
+  if (s.at <= 0.004 && s.ab <= 0.004) linhas.push(`<div class="ln ok">✓ tudo em dia</div>`);
+  return `<div class="rel ${onclick ? "tap" : ""}" ${onclick ? `onclick="${onclick}"` : ""}>
+    ${anel([{ v: s.ok, cor: "var(--ok)" }, { v: s.ab, cor: "var(--ab)" }, { v: s.at, cor: "var(--at)" }], compacto ? 58 : 72, pctDe(s.ok, s.tot) + "%", verbo)}
+    <div class="tx"><div class="tt">${ic} ${tit}</div><div class="vv" ${cor ? `style="color:${cor}"` : ""}>${fmt(valor != null ? valor : s.tot)}</div>${linhas.join("")}</div>
+    ${onclick && !compacto ? `<div class="seta">›</div>` : ""}</div>`;
+}
+// Chips de situação (filtro): Atrasadas / Pendentes / Pagas
+function stChipsHtml(s, sel, setter, rotOk) {
+  const c = (k, rot, v, n, cor) => `<button class="stc ${sel === k ? "on" : sel && sel !== "abertas" ? "dim" : ""}" style="--c:${cor}" onclick="${setter}('${sel === k ? "abertas" : k}')"><div class="a">${rot}</div><div class="b">${fmt(v)}</div><div class="n">${n} ${n === 1 ? "item" : "itens"}</div></button>`;
+  return `<div class="stchips">${c("atrasadas", "⚠ Atrasadas", s.at, s.nAt, "var(--at)")}${c("pendentes", "⏳ Pendentes", s.ab, s.nAb, "var(--ab)")}${c("pagas", rotOk, s.ok, s.nOk, "var(--ok)")}</div>`;
+}
+function setFiltroContas(k) { filtroContas = k; render(); }
+function setFiltroFat(k) { filtroFat = k; render(); }
 function statusConta(c) {
   if (quitada(c)) return c.pend ? `<span class="badge b-blue">⏳ ${c.t === "p" ? "paga" : "recebida"} · na fila</span>` : `<span class="badge b-grn">${c.t === "p" ? "Paga" : "Recebida"} ${dBr(c.dp)}</span>`;
   const parcial = "";
@@ -450,11 +509,19 @@ function telaInicio(V) {
   const atrasadas = abertas.filter(c => c.v < hoje).sort((a, b) => a.v.localeCompare(b.v));
   const prox = abertas.filter(c => c.v >= hoje && c.v <= addDias(hoje, 7)).sort((a, b) => a.v.localeCompare(b.v));
   const fatProx = V.faturas.filter(f => !quitada(f) && f.venc <= addDias(hoje, 10)).sort((a, b) => a.venc.localeCompare(b.venc));
-  let h = `<div class="card"><h2>${MESES_LONGO[d.getMonth()]} de ${d.getFullYear()} <small>contas + faturas do mês</small></h2>
-    <div class="grid2">
-      <div class="kpi"><div class="l">A pagar</div><div class="v">${fmt(pTot - pPg)}</div><div class="s">pago ${fmt(pPg)} de ${fmt(pTot)}</div><div class="bar"><i style="width:${pct(pPg, pTot)}%"></i></div></div>
-      <div class="kpi"><div class="l">A receber</div><div class="v pos">${fmt(rTot - rPg)}</div><div class="s">recebido ${fmt(rPg)} de ${fmt(rTot)}</div><div class="bar"><i style="width:${pct(rPg, rTot)}%"></i></div></div>
-    </div></div>`;
+  const vC = c => c.v, vF = f => f.venc;
+  const sP = situacao(doMesComAnteriores(V.contas.filter(c => c.t === "p"), vC, mes), vC);
+  const sR = situacao(doMesComAnteriores(V.contas.filter(c => c.t === "r"), vC, mes), vC);
+  const sF = situacao(doMesComAnteriores(V.faturas, vF, mes), vF);
+  const aps = []; (V.invest || []).forEach(a => a.aportes.forEach(ap => aps.push({ tot: ap.v, pg: ap.vr || 0, venc: ap.data })));
+  const sI = situacao(doMesComAnteriores(aps, x => x.venc, mes), x => x.venc);
+  let h = `<div class="grp" style="margin-top:4px">${MESES_LONGO[d.getMonth()]} de ${d.getFullYear()} · com o que ficou em aberto antes</div>
+    ${relHtml({ ic: "🧾", tit: "Despesas", s: sP, verbo: "pago", falta: "a pagar", onclick: "irPara('pagar')", cor: "var(--at)" })}
+    ${relHtml({ ic: "💰", tit: "Receitas", s: sR, verbo: "recebido", falta: "a receber", onclick: "irPara('receber')", cor: "var(--ok)" })}
+    <div class="rels2">
+      ${relHtml({ ic: "💳", tit: "Cartão", s: sF, verbo: "pago", falta: "em aberto", onclick: "irPara('cartoes')", compacto: true })}
+      ${aps.length ? relHtml({ ic: "📈", tit: "Aportes", s: sI, verbo: "feito", falta: "a aportar", onclick: "irPara('invest')", compacto: true }) : ""}
+    </div>`;
   if (V.pend.length) {
     h += `<div class="card"><h2>⏳ Na fila <small>esperando o computador</small></h2>${V.pend.map(op => `<div class="row" style="cursor:default"><div class="main"><div class="t">${esc(descOp(op))}</div><div class="m">${esc(op.autor || "")} · ${quando(op.criadoEm)}${op._meu && !op._enviado ? " · ainda não enviado (sem internet?)" : ""}</div></div>${op._meu ? `<button class="chip" onclick="event.stopPropagation();cancelarOp('${op.opId}')">${op._enviado ? "Desfazer" : "Cancelar"}</button>` : ""}</div>`).join("")}</div>`;
   }
@@ -503,11 +570,16 @@ function telaContas(V, t) {
   const hoje = hojeIso();
   let lista = V.contas.filter(c => c.t === t);
   if (busca) { const b = busca.toLowerCase(); lista = lista.filter(c => (c.d + " " + c.c + " " + nomeProjeto(c.cc)).toLowerCase().includes(b)); }
-  const abertas = lista.filter(c => !quitada(c) || (c.pend && c.pend.tipo === "baixa"));
-  const pagas = lista.filter(c => quitada(c) && !(c.pend && c.pend.tipo === "baixa")).sort((a, b) => (b.dp || b.v).localeCompare(a.dp || a.v));
-  let h = `<input class="search" type="search" placeholder="Buscar ${t === "p" ? "despesa" : "receita"}…" value="${esc(busca)}" oninput="busca=this.value;renderLista()">
-    <div class="chips"><button class="chip ${filtroContas === "abertas" ? "on" : ""}" onclick="filtroContas='abertas';render()">Em aberto (${abertas.filter(c => !quitada(c)).length})</button>
-    <button class="chip ${filtroContas === "pagas" ? "on" : ""}" onclick="filtroContas='pagas';render()">${t === "p" ? "Pagas" : "Recebidas"} (45 dias)</button></div><div id="listaContas">`;
+  let abertas = lista.filter(c => !quitada(c) || (c.pend && c.pend.tipo === "baixa"));
+  const pagas = lista.filter(c => quitada(c) && !(c.pend && c.pend.tipo === "baixa") && (c.v.startsWith(hoje.slice(0, 7)) || (c.dp || "").startsWith(hoje.slice(0, 7)))).sort((a, b) => (b.dp || b.v).localeCompare(a.dp || a.v));
+  const mes = hoje.slice(0, 7), sit = situacao(doMesComAnteriores(lista, c => c.v, mes), c => c.v);
+  const sitChips = { ...situacao(lista.filter(c => !quitada(c)), c => c.v) }; sitChips.ok = sit.ok; sitChips.nOk = sit.nOk;
+  if (filtroContas === "atrasadas") abertas = abertas.filter(c => c.v < hoje && !quitada(c));
+  if (filtroContas === "pendentes") abertas = abertas.filter(c => c.v >= hoje || quitada(c));
+  const pagar = t === "p";
+  let h = `<div id="listaTopo">${busca ? "" : relHtml({ ic: pagar ? "🧾" : "💰", tit: `${pagar ? "Despesas" : "Receitas"} — ${MESES_LONGO[Number(mes.slice(5, 7)) - 1]}`, s: sit, verbo: pagar ? "pago" : "recebido", falta: pagar ? "a pagar" : "a receber", cor: pagar ? "var(--at)" : "var(--ok)" })}
+    ${stChipsHtml(sitChips, filtroContas, "setFiltroContas", pagar ? "✓ Pagas no mês" : "✓ Recebidas no mês")}</div>
+    <input class="search" type="search" placeholder="Buscar ${pagar ? "despesa" : "receita"}…" value="${esc(busca)}" oninput="busca=this.value;renderLista()"><div id="listaContas">`;
   if (filtroContas === "pagas") {
     h += pagas.length ? `<div class="card">${pagas.map(linhaConta).join("")}</div>` : `<div class="empty">Nada por aqui.</div>`;
   } else {
@@ -537,15 +609,21 @@ function linhaFatura(f) {
     <div class="val">${fmt(f.tot)}<div class="m">${st}</div></div></div>`;
 }
 function telaCartoes(V) {
+  const hj = hojeIso(), mes = hj.slice(0, 7), vF = f => f.venc;
+  const sit = situacao(doMesComAnteriores(V.faturas, vF, mes), vF);
+  const sitChips = sit;
+  const filtro = f => filtroFat === "atrasadas" ? !quitada(f) && f.venc < hj : filtroFat === "pendentes" ? !quitada(f) && f.venc >= hj && f.venc.startsWith(mes) : filtroFat === "pagas" ? quitada(f) && f.venc.startsWith(mes) : (!quitada(f) || f.venc >= mes + "-01");
+  const topo = relHtml({ ic: "💳", tit: `Faturas — ${MESES_LONGO[Number(mes.slice(5, 7)) - 1]}`, s: sit, verbo: "pago", falta: "em aberto", cor: "var(--at)" }) + stChipsHtml(sitChips, filtroFat, "setFiltroFat", "✓ Pagas no mês");
   const porMes = {};
-  V.faturas.forEach(f => { const k = isoMes(f.y, f.m); (porMes[k] = porMes[k] || []).push(f); });
+  V.faturas.filter(filtro).forEach(f => { const k = isoMes(f.y, f.m); (porMes[k] = porMes[k] || []).push(f); });
   const ks = Object.keys(porMes).sort();
   const atual = hojeIso().slice(0, 7);
-  return ks.map(k => {
+  const lista = ks.map(k => {
     const l = porMes[k].sort((a, b) => a.venc.localeCompare(b.venc));
     const tot = r2(l.reduce((s, f) => s + f.tot, 0));
     return `<div class="grp">Faturas de ${MESES_LONGO[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}${k === atual ? " (este mês)" : ""} · ${fmt(tot)}</div><div class="card">${l.map(linhaFatura).join("")}</div>`;
-  }).join("") || `<div class="empty">Nenhuma fatura no período.</div>`;
+  }).join("") || `<div class="empty">Nenhuma fatura ${{ atrasadas: "atrasada", pendentes: "pendente", pagas: "paga neste mês" }[filtroFat] || "no período"}.</div>`;
+  return topo + lista;
 }
 
 // ---------- folhas (detalhe + baixa) ----------
@@ -746,7 +824,9 @@ function telaInvest(V) {
   const porData = (a, b) => a.ap.data.localeCompare(b.ap.data) || a.c.nome.localeCompare(b.c.nome);
   atras.sort(porData); prox.sort(porData);
   const prox60 = prox.filter(x => x.ap.data <= isoMais(60));
-  let h = `<div class="card"><div class="grid2">
+  const mesI = hj.slice(0, 7), apsI = []; contas.forEach(c => c.aportes.forEach(ap => apsI.push({ tot: ap.v, pg: ap.vr || 0, venc: ap.data })));
+  let h = relHtml({ ic: "📈", tit: `Aportes — ${MESES_LONGO[Number(mesI.slice(5, 7)) - 1]}`, s: situacao(doMesComAnteriores(apsI, x => x.venc, mesI), x => x.venc), verbo: "feito", falta: "a aportar", cor: "var(--ab)" });
+  h += `<div class="card"><div class="grid2">
     <div class="kpi"><div class="l">Saldo investido hoje</div><div class="v">${fmt(total)}</div></div>
     <div class="kpi"><div class="l">A fazer até 60 dias</div><div class="v">${fmt(r2([...atras, ...prox60].reduce((a, x) => a + x.ap.v, 0)))}</div><div class="s">${atras.length ? `<span class="neg">${atras.length} atrasado(s)</span>` : "nenhum atrasado"}</div></div>
   </div></div>`;
