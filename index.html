@@ -516,9 +516,9 @@ function telaInicio(V) {
   const aps = []; (V.invest || []).forEach(a => a.aportes.forEach(ap => aps.push({ tot: ap.v, pg: ap.vr || 0, venc: ap.data })));
   const sI = situacao(doMesComAnteriores(aps, x => x.venc, mes), x => x.venc);
   let h = `<div class="grp" style="margin-top:4px">${MESES_LONGO[d.getMonth()]} de ${d.getFullYear()} · com o que ficou em aberto antes</div>
-    ${relHtml({ ic: "🧾", tit: "Despesas", s: sP, verbo: "pago", falta: "a pagar", onclick: "irPara('pagar')", cor: "var(--at)" })}
-    ${relHtml({ ic: "💰", tit: "Receitas", s: sR, verbo: "recebido", falta: "a receber", onclick: "irPara('receber')", cor: "var(--ok)" })}
     <div class="rels2">
+      ${relHtml({ ic: "💰", tit: "Receitas", s: sR, verbo: "recebido", falta: "a receber", onclick: "irPara('receber')", cor: "var(--ok)", compacto: true })}
+      ${relHtml({ ic: "🧾", tit: "Despesas", s: sP, verbo: "pago", falta: "a pagar", onclick: "irPara('pagar')", cor: "var(--at)", compacto: true })}
       ${relHtml({ ic: "💳", tit: "Cartão", s: sF, verbo: "pago", falta: "em aberto", onclick: "irPara('cartoes')", compacto: true })}
       ${aps.length ? relHtml({ ic: "📈", tit: "Aportes", s: sI, verbo: "feito", falta: "a aportar", onclick: "irPara('invest')", compacto: true }) : ""}
     </div>`;
