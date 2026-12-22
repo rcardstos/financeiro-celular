@@ -94,10 +94,18 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
   .seg button { border: 0; background: transparent; color: var(--txt); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
   .seg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(7, 1fr); padding-bottom: var(--safe-b); }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); padding: 4px 4px var(--safe-b); gap: 2px; }
   nav button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; padding: 8px 0 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   nav button b { font-size: 21px; line-height: 1; font-weight: 400; }
-  nav button.on { color: var(--acc); font-weight: 700; }
+  nav button { border-radius: 12px; margin: 2px 0; transition: background .15s; }
+  nav button.on { color: var(--acc); font-weight: 800; background: var(--acc-soft); }
+  nav button.on b { transform: scale(1.08); }
+  .fab { position: fixed; right: 16px; bottom: calc(76px + var(--safe-b)); z-index: 7; border: 0; background: var(--acc); color: #fff; width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; font: inherit; font-weight: 800; font-size: 15px; box-shadow: 0 6px 18px rgba(15,118,110,.35), 0 2px 4px rgba(0,0,0,.15); cursor: pointer; }
+  .fab b { font-size: 32px; font-weight: 400; line-height: 1; margin-top: -3px; }
+  .fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .fab:active { transform: scale(.96); }
+  [data-tema="escuro"] .fab { color: #0b0f14; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  body { padding-bottom: calc(140px + var(--safe-b)); }
   nav button.plus b { background: var(--acc); color: #fff; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; margin-top: -2px; }
   [data-tema="escuro"] nav button.plus b { color: #0b0f14; }
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
@@ -121,6 +129,7 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   .opt small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
   .opt.on { border: 2px solid var(--acc); background: var(--acc-soft); padding: 9px 11px; }
   /* painel: cores validadas (azul = receitas, laranja = despesas) */
+  :root { --s-desp-f: #f47230; } [data-tema="escuro"] { --s-desp-f: #e76624; }
   .viz { --s-rec: #257de0; --s-desp: #f47230; --s-ac: #6d4fd8; --grid: #e5e7eb; }
   [data-tema="escuro"] .viz { --s-rec: #338ced; --s-desp: #e76624; --s-ac: #a48cf5; --grid: #263040; }
   .viz svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
@@ -186,6 +195,37 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   table.mm tr.tap { cursor: pointer; } table.mm tr.on td { background: var(--acc-soft); font-weight: 700; }
   table.mm tr.tt td { font-weight: 800; border-top: 2px solid var(--line); }
   table.mm td.fut { color: var(--muted); }
+  /* faixa azul (como a Visão Geral do computador) */
+  .hero { position: relative; overflow: hidden; background: linear-gradient(120deg,#121a2e 0%,#1d3461 58%,#2a4f8f 100%); color: #fff; border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+  [data-tema="escuro"] .hero { background: linear-gradient(120deg,#151c2c 0%,#1a2742 60%,#203560 100%); }
+  .hero::after { content: ""; position: absolute; right: -70px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.06); pointer-events: none; }
+  .hero .l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .75; font-weight: 600; }
+  .hero .big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+  .hero .big.neg, .hero b.neg { color: #fca5a5; }
+  .hero .pill { display: inline-block; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); padding: 2px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; }
+  .hero .barra { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.14); margin: 8px 0; gap: 2px; }
+  .hero .barra i { display: block; height: 100%; }
+  .hero .leg { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 13px; color: #fff; margin: 0; }
+  .hero .leg div { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; border-radius: 6px; padding: 3px 2px; }
+  .hero .leg div:active { background: rgba(255,255,255,.12); }
+  .hero .leg i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .hero .leg span { opacity: .82; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero .leg b { font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hero .stats { display: grid; gap: 7px; margin-top: 12px; position: relative; z-index: 1; }
+  .hero .stats div { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 7px; font-size: 13px; }
+  .hero .stats span { opacity: .82; } .hero .stats b { font-variant-numeric: tabular-nums; }
+  /* quadros por categoria */
+  .seg.mini { margin-bottom: 8px; } .seg.mini button { padding: 6px 4px; font-size: 13px; }
+  .qrow { padding: 9px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+  .qrow:active { background: var(--bg); }
+  .qrow .qa { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .qrow .qn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .qrow .qn small { color: var(--muted); font-weight: 400; }
+  .qrow .qa b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .qrow .qbar { height: 7px; border-radius: 99px; background: var(--bg); margin: 5px 0 4px; overflow: hidden; }
+  .qrow .qbar i { display: block; height: 100%; border-radius: 99px; }
+  .qrow .qb { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .qrow.tot { border-top: 2px solid var(--line); } .qrow.tot .qn { font-weight: 800; }
 </style>
 </head>
 <body>
@@ -197,13 +237,13 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
 <main id="app"><div class="center"><p>Carregando…</p></div></main>
 <nav id="nav" style="display:none">
   <button data-tab="inicio" onclick="irPara('inicio')"><b>⌂</b>Início</button>
-  <button data-tab="lancar" class="plus" onclick="irPara('lancar')"><b>+</b>Lançar</button>
   <button data-tab="pagar" onclick="irPara('pagar')"><b>↑</b>Pagar</button>
   <button data-tab="receber" onclick="irPara('receber')"><b>↓</b>Receber</button>
   <button data-tab="cartoes" onclick="irPara('cartoes')"><b>▭</b>Cartões</button>
   <button data-tab="invest" onclick="irPara('invest')"><b>↗</b>Invest.</button>
   <button data-tab="painel" onclick="irPara('painel')"><b>▥</b>Painel</button>
 </nav>
+<button id="fab" class="fab" style="display:none" onclick="abrirLancar()" aria-label="Novo lançamento"><b>+</b><span>Lançar</span></button>
 <div id="sheetRoot"></div>
 <script>
 "use strict";
@@ -524,7 +564,9 @@ function cabecalho() {
   sub.textContent = `Computador atualizou ${quando(RES.geradoEm)}${idade > 24 ? " ⚠️" : ""}`;
 }
 function render() {
+  if (aba === "lancar") aba = "inicio";
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === aba));
+  const fab = document.getElementById("fab"); if (fab) fab.style.display = RES && aba !== "invest" ? "" : "none";
   const app = document.getElementById("app");
   cabecalho();
   if (!RES) {
@@ -539,11 +581,9 @@ function render() {
   if (aba === "inicio") html += telaInicio(V);
   else if (aba === "pagar" || aba === "receber") html += telaContas(V, aba === "pagar" ? "p" : "r");
   else if (aba === "cartoes") html += telaCartoes(V);
-  else if (aba === "lancar") html += telaLancar();
   else if (aba === "painel") html += telaPainel();
   else if (aba === "invest") html += telaInvest(V);
   app.innerHTML = html;
-  if (aba === "lancar") posRenderLancar();
 }
 
 function linhaConta(c) {
@@ -780,11 +820,11 @@ function confirmarFatura(cardId, y, m) {
 }
 
 // ---------- painel ----------
-// Parecido com a Visão Geral do computador: fluxo de caixa do período (saldo inicial → receitas, despesas, cartão →
-// saldo do período → saldo acumulado), gráfico mês a mês com a linha do saldo acumulado, tabela mês a mês e as
-// categorias / projetos / cartões do período. Os totais são os mesmos do Fluxo de Caixa do sistema.
-let painelGrupo = "d", painelTodas = false, painelPor = "cat";
-let painelModo = "t"; // a = previsto (só pendente), r = realizado, t = os dois
+// Igual à Visão Geral do computador: faixa azul (saldo acumulado e para onde foi a receita), relógios da situação,
+// fluxo de caixa mês a mês e os quadros por categoria (projetado × realizado × pendente). Tocar abre o detalhe.
+// Os totais são os mesmos do Fluxo de Caixa do sistema.
+let painelModo = "t"; // a = previsto (só pendente), r = realizado, t = os dois (vale para a faixa, o gráfico e a tabela)
+const quadroPor = { r: "cat", d: "cat" };
 function barra(x, y, w, h, r) { // barra com o topo arredondado, apoiada na base
   if (h <= 0) return "";
   r = Math.min(r, w / 2, h);
@@ -792,49 +832,130 @@ function barra(x, y, w, h, r) { // barra com o topo arredondado, apoiada na base
 }
 const kFmt = v => Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "k" : Math.round(v).toLocaleString("pt-BR");
 const nFmt = v => Math.round(v).toLocaleString("pt-BR"); // tabela: sem R$ e sem centavos, para caber
-// Meses do painel com o saldo acumulado (saldo inicial + receitas − despesas − cartão, mês a mês)
-function painelMeses() {
-  const P = RES.painel, md = painelModo;
-  let ac = P.fluxo && P.fluxo[md] ? P.fluxo[md].si : 0;
-  return P.meses.map(x => { const v = x[md], s = r2(v.rec - v.desp - v.cart); const ini = ac; ac = r2(ac + s);
-    return { i: x.y * 12 + x.m, y: x.y, m: x.m, R: v.rec, desp: v.desp, cart: v.cart, D: r2(v.desp + v.cart), I: v.inv, S: s, ini, ac, it: v.it || [] }; });
+const pctI = (a, b) => b > 0.004 ? Math.round(a / b * 100) : 0;
+// Meses do painel numa visão, com o saldo acumulado (saldo inicial + receitas − despesas − cartão, mês a mês)
+function painelMeses(md) {
+  md = md || painelModo;
+  const PN = RES.painel; let ac = PN.fluxo && PN.fluxo[md] ? PN.fluxo[md].si : 0, inv = PN.fluxo && PN.fluxo[md] ? (PN.fluxo[md].ia || 0) : 0;
+  return PN.meses.map(x => { const v = x[md], s = r2(v.rec - v.desp - v.cart); const ini = ac; ac = r2(ac + s); inv = r2(inv + v.inv);
+    return { i: x.y * 12 + x.m, y: x.y, m: x.m, R: v.rec, desp: v.desp, cart: v.cart, D: r2(v.desp + v.cart), I: v.inv, S: s, ini, ac, meta: inv, it: v.it || [] }; });
 }
+// Lançamentos do período numa visão (t, r ou a) de um grupo (r receitas, d despesas, c cartão, i investimentos)
+function itensDe(md, g, P) { P = P || perInfo(); const l = []; RES.painel.meses.forEach(x => { const i = x.y * 12 + x.m; if (i >= P.i0 && i <= P.i1) (x[md].it || []).forEach(it => { if (it[0] === g) l.push(it); }); }); return l; }
+const chaveQ = (x, por) => por === "proj" ? (x[5] && x[5] !== "-" ? x[5] : "Sem projeto") : por === "cartao" ? (x[5] || "—") : x[1];
 function telaPainel() {
   const PN = RES.painel;
   if (!PN || !PN.meses || !PN.meses.length) return perBarHtml() + `<div class="card"><div class="empty">O painel aparece depois que o sistema do computador for atualizado e abrir de novo.</div></div>`;
   if (!PN.meses[0].a) return perBarHtml() + `<div class="card"><div class="empty">Feche e abra o sistema no computador para atualizar o painel.</div></div>`;
   const md = painelModo, P = perInfo(), todos = painelMeses(), temAc = md !== "a" && !!PN.fluxo;
-  const nomeModo = { a: "só o que ainda está pendente", r: "já pago / recebido", t: "previsto + realizado" }[md];
   const doPer = todos.filter(x => x.i >= P.i0 && x.i <= P.i1);
-  // gráfico e tabela: no Mês, o ano daquele mês (para comparar); nos outros, os meses do período
   const anoSel = Math.floor(P.i0 / 12);
   const graf = PER.tipo === "mes" ? todos.filter(x => x.y === anoSel) : doPer;
   const seg = `<div class="seg">${[["a", "Previsto"], ["r", "Realizado"], ["t", "Prev. + real."]].map(([k, n]) => `<button class="${md === k ? "on" : ""}" onclick="painelModo='${k}';render()">${n}</button>`).join("")}</div>`;
   let h = perBarHtml() + seg;
   if (!doPer.length) return h + `<div class="card"><div class="empty">O app recebe do computador o ano atual e até 6 meses à frente. Escolha outro período.</div></div>`;
   const soma = k => r2(doPer.reduce((a, x) => a + x[k], 0));
-  const R = soma("R"), Dp = soma("desp"), C = soma("cart"), I = soma("I"), S = r2(R - Dp - C), ini = doPer[0].ini, fim = doPer[doPer.length - 1].ac;
-  const kv = (rot, v, cls, b) => `<div class="kv ${b ? "tot" : ""}"><span>${rot}</span><span>${b ? "<b>" : ""}<span class="${cls || ""}">${fmt(v)}</span>${b ? "</b>" : ""}</span></div>`;
-  // 1) fluxo de caixa do período
-  h += `<div class="card flx"><h2>Fluxo de caixa <small>${esc(P.label)} · ${nomeModo}</small></h2>
-    ${temAc ? kv("Saldo no início", ini, ini < 0 ? "neg" : "") : ""}
-    ${kv("+ Receitas", R, "pos")}${kv("− Despesas (contas)", Dp)}${kv("− Cartão", C)}
-    ${kv("= Saldo do período", S, S < 0 ? "neg" : "pos", true)}
-    ${temAc ? kv("Saldo acumulado no fim", fim, fim < 0 ? "neg" : "", true) : ""}
-    ${kv("Investimentos (aportes)", I)}${kv("Saldo do período após investir", r2(S - I), S - I < 0 ? "neg" : "")}
-    ${md === "a" ? `<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Em "Previsto" não há saldo acumulado: só entra o que ainda está pendente.</p>` : ""}</div>`;
-  // 2) gráfico mês a mês com a linha do saldo acumulado (toque num mês para abrir ele)
+  const T = { R: soma("R"), Dp: soma("desp"), C: soma("cart"), I: soma("I") };
+  T.S = r2(T.R - T.Dp - T.C); T.ini = doPer[0].ini; T.fim = doPer[doPer.length - 1].ac; T.meta = doPer[doPer.length - 1].meta;
+  h += heroHtml(T, P, temAc, md);
+  h += relogiosHtml(P, T);
   h += painelGrafico(graf, P, temAc);
-  // 3) tabela mês a mês
   const tot = { R: r2(graf.reduce((a, x) => a + x.R, 0)), D: r2(graf.reduce((a, x) => a + x.D, 0)), I: r2(graf.reduce((a, x) => a + x.I, 0)) };
   h += `<div class="card"><h2>Mês a mês <small>${PER.tipo === "mes" ? anoSel : esc(P.label)} · toque num mês</small></h2><div class="tbwrap"><table class="mm">
     <tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Invest.</th><th>Saldo</th>${temAc ? "<th>Acumulado</th>" : ""}</tr>
     ${graf.map(x => `<tr class="tap ${PER.tipo === "mes" && x.i === P.i0 ? "on" : ""}" onclick="perIrMes(${x.i})"><td class="${x.i > P.cur ? "fut" : ""}">${MESES[x.m]}${x.y !== anoSel || PER.tipo !== "mes" ? "/" + String(x.y).slice(2) : ""}</td><td>${nFmt(x.R)}</td><td>${nFmt(x.D)}</td><td>${nFmt(x.I)}</td><td class="${x.S < 0 ? "neg" : "pos"}">${nFmt(x.S)}</td>${temAc ? `<td class="${x.ac < 0 ? "neg" : ""}">${nFmt(x.ac)}</td>` : ""}</tr>`).join("")}
     <tr class="tt"><td>Total</td><td>${nFmt(tot.R)}</td><td>${nFmt(tot.D)}</td><td>${nFmt(tot.I)}</td><td class="${tot.R - tot.D < 0 ? "neg" : "pos"}">${nFmt(tot.R - tot.D)}</td>${temAc ? `<td>${nFmt(graf[graf.length - 1].ac)}</td>` : ""}</tr>
   </table></div><p style="font-size:11px;color:var(--muted);margin:6px 0 0">Despesas = contas + cartão. Saldo = receitas − despesas. Valores em reais, sem centavos.</p></div>`;
-  // 4) categorias / projetos / cartões do período
-  h += painelCategorias(doPer, P, nomeModo, { R, Dp, C, I });
+  if (!PN.meses.some(x => x.t.it && x.t.it.length)) return h + `<div class="card"><div class="empty">Feche e abra o sistema no computador para ver os quadros por categoria.</div></div>`;
+  h += `<div class="grp">Por categoria — ${esc(P.label)} · toque para ver os lançamentos</div>`;
+  h += quadroHtml("r", "💰 Receitas", "var(--ok)", P, true);
+  h += quadroHtml("d", "🧾 Despesas", "var(--at)", P, true);
+  h += quadroHtml("c", "💳 Cartão — por cartão", "var(--s-desp)", P, false, "cartao");
+  h += quadroHtml("c", "💳 Cartão — por subcategoria", "var(--s-desp)", P, false, "cat");
+  h += quadroHtml("i", "📈 Investimentos", "var(--ab)", P, false, "cat");
   return h;
+}
+// Faixa azul: saldo acumulado, para onde foi a receita (toque numa parte para ver) e os saldos do período
+function heroHtml(T, P, temAc, md) {
+  const usados = [["d", "Despesas", T.Dp, "#f87171"], ["c", "Cartão", T.C, "#fb923c"], ["i", "Investimentos", T.I, "#fbbf24"]];
+  const gasto = r2(T.Dp + T.C + T.I), sobra = r2(T.R - gasto);
+  const partes = usados.concat(sobra > 0.004 ? [["r", "Sobrou", sobra, "#34d399"]] : []);
+  const base = Math.max(T.R, gasto) || 1;
+  const dif = r2(T.fim - T.meta), pill = temAc && Math.abs(T.meta) > 0.005 ? `<span class="pill">${dif >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dif) / Math.abs(T.meta) * 100)}% ${dif >= 0 ? "acima" : "abaixo"} do saldo meta · ${fmt(T.meta)}</span>` : "";
+  const stat = (rot, v) => `<div><span>${rot}</span><b class="${v < 0 ? "neg" : ""}">${fmt(v)}</b></div>`;
+  return `<div class="hero">
+    ${temAc ? `<div class="l">Saldo acumulado — ${esc(P.label)}</div><div class="big ${T.fim < 0 ? "neg" : ""}">${fmt(T.fim)}</div>${pill}`
+      : `<div class="l">Saldo do período — ${esc(P.label)} · só pendente</div><div class="big ${T.S < 0 ? "neg" : ""}">${fmt(T.S)}</div>`}
+    <div class="l" style="margin-top:14px">Para onde foi a receita de ${fmt(T.R)}</div>
+    <div class="barra">${partes.filter(x => x[2] > 0.004).map(x => `<i style="width:${(x[2] / base * 100).toFixed(2)}%;background:${x[3]}"></i>`).join("")}</div>
+    <div class="leg">${partes.map(x => `<div onclick="abrirQuadro('${x[0]}',null,'cat','${md}')"><i style="background:${x[3]}"></i><span>${x[1]} ${T.R > 0.004 ? pctI(x[2], T.R) + "%" : ""}</span><b>${fmt(x[2])}</b></div>`).join("")}
+      ${sobra < -0.004 ? `<div><i style="background:#fca5a5"></i><span>Faltou</span><b>${fmt(-sobra)}</b></div>` : ""}</div>
+    <div class="stats">${temAc ? stat("Saldo no início do período", T.ini) : ""}${stat("Saldo do período", T.S)}${stat("Saldo após investimentos", r2(T.S - T.I))}</div>
+  </div>`;
+}
+// Relógios: situação real (pago / pendente / atrasado) no período, como no computador
+function relogiosHtml(P, T) {
+  const V = visao(), vC = c => c.v, vF = f => f.venc;
+  const sR = situacao(noPeriodo(V.contas.filter(c => c.t === "r"), vC, P), vC);
+  const sP = situacao(noPeriodo(V.contas.filter(c => c.t === "p"), vC, P), vC);
+  const sF = situacao(noPeriodo(V.faturas, vF, P), vF);
+  const aps = []; (V.invest || []).forEach(a => a.aportes.forEach(ap => aps.push({ tot: ap.v, pg: ap.vr >= ap.v - 0.005 ? ap.v : (ap.vr || 0), venc: ap.data })));
+  const sI = situacao(noPeriodo(aps, x => x.venc, P), x => x.venc);
+  let h = `<div class="grp">Situação — ${esc(P.label)} · toque para ver o que compõe</div><div class="rels2">`;
+  if (sR.tot > 0.004) h += relHtml({ ic: "💰", tit: "Receitas", s: sR, verbo: "recebido", falta: "a receber", onclick: "abrirQuadro('r',null,'cat','t')", cor: "var(--ok)", compacto: true });
+  if (sP.tot > 0.004) h += relHtml({ ic: "🧾", tit: "Despesas", s: sP, verbo: "pago", falta: "a pagar", onclick: "abrirQuadro('d',null,'cat','t')", cor: "var(--at)", compacto: true });
+  if (sF.tot > 0.004) h += relHtml({ ic: "💳", tit: "Cartão", s: sF, verbo: "pago", falta: "em aberto", onclick: "abrirQuadro('c',null,'cartao','t')", compacto: true });
+  if (sI.tot > 0.004) h += relHtml({ ic: "📈", tit: "Aportes", s: sI, verbo: "feito", falta: "a aportar", onclick: "abrirQuadro('i',null,'cat','t')", cor: "var(--ab)", compacto: true });
+  const rec = T.R, gasto = r2(T.Dp + T.C);
+  if (rec > 0.004) h += `<div class="rel tap" onclick="abrirQuadro('d',null,'cat','t')">${anel([{ v: T.Dp, cor: "var(--at)" }, { v: T.C, cor: "var(--s-desp-f)" }, { v: Math.max(0, rec - gasto), cor: "var(--ok)" }], 58, pctI(gasto, rec) + "%", "da renda")}
+    <div class="tx"><div class="tt">⚖️ Comprometido</div><div class="vv">${fmt(gasto)}</div><div class="ln">despesas + cartão</div>${gasto > rec ? `<div class="ln at">passou ${fmt(gasto - rec)}</div>` : `<div class="ln ok">sobra ${fmt(rec - gasto)}</div>`}</div></div>`;
+  if (rec > 0.004 && T.I > 0.004) h += `<div class="rel tap" onclick="abrirQuadro('i',null,'cat','t')">${anel([{ v: T.I, cor: "var(--acc)" }, { v: Math.max(0, rec - T.I), cor: "var(--ring)" }], 58, pctI(T.I, rec) + "%", "da renda")}
+    <div class="tx"><div class="tt">🏦 Guardado</div><div class="vv" style="color:var(--ab)">${fmt(T.I)}</div><div class="ln">em investimentos</div></div></div>`;
+  return h + `</div>`;
+}
+// Quadro por categoria: projetado (previsto + realizado), realizado e pendente de cada linha, como no computador
+function quadroHtml(g, titulo, cor, P, comProjeto, porFixo) {
+  const por = porFixo || quadroPor[g];
+  const proj = {}, real = {}, qtd = {};
+  itensDe("t", g, P).forEach(x => { const k = chaveQ(x, por); proj[k] = r2((proj[k] || 0) + x[3]); qtd[k] = (qtd[k] || 0) + 1; });
+  itensDe("r", g, P).forEach(x => { const k = chaveQ(x, por); real[k] = r2((real[k] || 0) + x[3]); if (!(k in proj)) proj[k] = 0; });
+  const linhas = Object.keys(proj).map(k => ({ k, p: proj[k], r: real[k] || 0, n: qtd[k] || 0 })).filter(l => Math.abs(l.p) > 0.005 || Math.abs(l.r) > 0.005).sort((a, b) => b.p - a.p);
+  const tP = r2(linhas.reduce((a, l) => a + l.p, 0)), tR = r2(linhas.reduce((a, l) => a + l.r, 0));
+  const qs = JSON.stringify(por);
+  let h = `<div class="card quadro"><h2>${titulo} <small>${fmt(tP)}</small></h2>`;
+  if (comProjeto) h += `<div class="seg mini">${[["cat", "Categoria"], ["proj", "Projeto"]].map(([k, n]) => `<button class="${por === k ? "on" : ""}" onclick="quadroPor['${g}']='${k}';render()">${n}</button>`).join("")}</div>`;
+  if (!linhas.length) return h + `<div class="empty">Nada no período.</div></div>`;
+  const linha = (l, total) => { const pct = l.p > 0.004 ? Math.min(100, l.r / l.p * 100) : (l.r > 0 ? 100 : 0), pend = r2(l.p - l.r);
+    return `<div class="qrow ${total ? "tot" : ""}" onclick="abrirQuadro('${g}',${total ? "null" : esc(JSON.stringify(l.k))},${esc(qs)},'t')">
+      <div class="qa"><span class="qn">${esc(total ? "Total" : l.k)}${total ? "" : ` <small>· ${l.n}${tP > 0.004 ? " · " + pctI(l.p, tP) + "%" : ""}</small>`}</span><b>${fmt(l.p)} ›</b></div>
+      <div class="qbar"><i style="width:${Math.max(0, pct).toFixed(1)}%;background:${cor}"></i></div>
+      <div class="qb"><span>${fmt(l.r)} realizado · ${Math.round(pct)}%</span><span>${Math.abs(pend) > 0.004 ? fmt(pend) + " pendente" : "✓"}</span></div></div>`; };
+  const LIM = 8, aberto = !!quadroAbertos[g + por];
+  h += (aberto ? linhas : linhas.slice(0, LIM)).map(l => linha(l)).join("");
+  if (linhas.length > LIM) h += `<button class="btn sec" style="margin:6px 0 4px" onclick="quadroAbertos['${g + por}']=${!aberto};render()">${aberto ? "Mostrar só as principais" : `Ver todas (${linhas.length})`}</button>`;
+  h += linha({ p: tP, r: tR }, true);
+  return h + `</div>`;
+}
+const quadroAbertos = {};
+// Detalhe (como o cartão lateral do computador): realizado e pendente da linha tocada, no período
+function abrirQuadro(g, chave, por, md) {
+  const P = perInfo(), f = x => chave == null || chaveQ(x, por) === chave;
+  const ordem = (a, b) => String(b[4]).localeCompare(String(a[4])) || b[3] - a[3];
+  const nomes = { r: "Receitas", d: "Despesas", c: "Cartão", i: "Investimentos" };
+  const real = md === "a" ? [] : itensDe("r", g, P).filter(f).sort(ordem);
+  const pend = md === "r" ? [] : itensDe("a", g, P).filter(f).sort(ordem);
+  const sR = r2(real.reduce((a, x) => a + x[3], 0)), sA = r2(pend.reduce((a, x) => a + x[3], 0));
+  const verbo = g === "r" ? "Recebido" : g === "i" ? "Feito" : "Pago";
+  const linha = x => { const meta = [x[4] ? dBrAno(x[4]) : "", chave != null && por === "cat" ? "" : x[1], x[5] && x[5] !== "-" && !(chave != null && por !== "cat") ? x[5] : ""].filter(Boolean).join(" · ");
+    return `<div class="row" style="cursor:default"><div class="main"><div class="t">${esc(x[2] || "—")}</div><div class="m">${esc(meta)}</div></div><div class="val ${g === "r" ? "pos" : ""}">${fmt(x[3])}</div></div>`; };
+  const bloco = (tit, l, cls) => l.length ? `<div class="grp">${tit} · ${l.length} · ${fmt(r2(l.reduce((a, x) => a + x[3], 0)))}</div>${l.slice(0, 300).map(linha).join("")}${l.length > 300 ? `<div class="empty">Mostrando 300 de ${l.length}.</div>` : ""}` : "";
+  abrirSheet(`<h3>${esc(chave == null ? nomes[g] : chave)}</h3>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:8px">${esc(nomes[g])}${chave != null ? "" : ""} · ${esc(P.label)}</div>
+    <div class="kv"><span>Projetado</span><span><b>${fmt(r2(sR + sA))}</b></span></div>
+    ${md !== "a" ? `<div class="kv"><span>${verbo}</span><span style="color:var(--ok)"><b>${fmt(sR)}</b></span></div>` : ""}
+    ${md !== "r" ? `<div class="kv"><span>Pendente</span><span style="color:var(--ab)"><b>${fmt(sA)}</b></span></div>` : ""}
+    ${bloco("✓ " + verbo, real)}${bloco("⏳ Pendente", pend)}${!real.length && !pend.length ? `<div class="empty">Nada no período.</div>` : ""}
+    <button class="btn sec" style="margin-top:12px" onclick="fecharSheet()">Fechar</button>`);
 }
 function painelGrafico(ms, P, temAc) {
   const W = 360, H = 200, top = 12, base = 162, esq = 34, larg = (W - esq) / Math.max(1, ms.length);
@@ -864,45 +985,6 @@ function painelGrafico(ms, P, temAc) {
   return `<div class="card viz"><h2>Receitas × despesas <small>toque num mês</small></h2>
     <div class="leg"><span><i style="background:var(--s-rec)"></i>Receitas</span><span><i style="background:var(--s-desp)"></i>Despesas + cartão</span>${temAc ? `<span><i style="background:var(--s-ac);height:3px;vertical-align:3px"></i>Saldo acumulado</span>` : ""}</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Receitas, despesas e saldo acumulado por mês">${svg}</svg></div>`;
-}
-// grupo: [título, rótulo do "ver por" alternativo, classe da barra]; x[5] é o projeto (contas) ou o cartão (compras)
-const GRUPOS = { r: ["Receitas", "Projeto", "rec"], d: ["Despesas (contas)", "Projeto", ""], c: ["Cartão", "Cartão", ""], i: ["Investimentos", "", "inv"] };
-const chaveItem = (x, por) => por === "alt" ? (x[5] && x[5] !== "-" ? x[5] : (x[0] === "c" ? "—" : "Sem projeto")) : x[1];
-function itensPeriodo(doPer, g) { const l = []; doPer.forEach(m => m.it.forEach(x => { if (x[0] === g) l.push(x); })); return l; }
-function painelCategorias(doPer, P, nomeModo, T) {
-  const [titulo, rotAlt, cor] = GRUPOS[painelGrupo];
-  if (!doPer.some(m => m.it.length)) return `<div class="card"><div class="empty">Feche e abra o sistema no computador para ver o detalhe por categoria.</div></div>`;
-  const por = rotAlt ? painelPor : "cat";
-  const soma = {}, qtd = {};
-  itensPeriodo(doPer, painelGrupo).forEach(x => { const k = chaveItem(x, por); soma[k] = r2((soma[k] || 0) + x[3]); qtd[k] = (qtd[k] || 0) + 1; });
-  const cats = Object.entries(soma).filter(([, v]) => Math.abs(v) > 0.005).sort((a, b) => b[1] - a[1]);
-  let h = `<div class="card viz"><h2>Para onde foi <small>${esc(P.label)}</small></h2>
-    <div class="grid2" style="margin-bottom:10px">${[["r", "Receitas", T.R], ["d", "Despesas", T.Dp], ["c", "Cartão", T.C], ["i", "Investimentos", T.I]].map(([g, n, v]) => `<div class="kpi tap ${painelGrupo === g ? "sel" : ""}" onclick="painelGrupo='${g}';painelTodas=false;render()"><div class="l">${n}</div><div class="v">${fmt(v)}</div></div>`).join("")}</div>`;
-  if (rotAlt) h += `<div class="seg">${[["cat", "Categoria"], ["alt", rotAlt]].map(([k, n]) => `<button class="${por === k ? "on" : ""}" onclick="painelPor='${k}';painelTodas=false;render()">${n}</button>`).join("")}</div>`;
-  h += `<div class="grp" style="margin-top:4px">${titulo} por ${por === "alt" ? rotAlt.toLowerCase() : "categoria"} · ${nomeModo}</div>`;
-  if (!cats.length) return h + `<div class="empty">Nada no período.</div></div>`;
-  const mx = Math.max(...cats.map(c => Math.abs(c[1]))) || 1, LIM = 8, mostra = painelTodas ? cats : cats.slice(0, LIM), tot = r2(cats.reduce((a, c) => a + c[1], 0));
-  h += mostra.map(([c, v]) => `<div class="hbar tap" onclick="abrirCategoria('${painelGrupo}',${esc(JSON.stringify(c))},'${por}')"><div class="lb"><span>${esc(c)} <small style="color:var(--muted)">· ${qtd[c]} · ${tot ? Math.round(v / tot * 100) : 0}%</small></span><span>${fmt(v)} ›</span></div><div class="tr"><i class="${cor}" style="width:${Math.max(2, Math.abs(v) / mx * 100)}%"></i></div></div>`).join("");
-  if (cats.length > LIM) h += `<button class="btn sec" style="margin-top:10px" onclick="painelTodas=!painelTodas;render()">${painelTodas ? "Mostrar só as principais" : `Ver todas (${cats.length})`}</button>`;
-  h += `<button class="btn sec" style="margin-top:8px" onclick="abrirCategoria('${painelGrupo}',null,'${por}')">Ver todos os lançamentos</button>`;
-  return h + `</div>`;
-}
-// Lançamentos de uma categoria / projeto / cartão (ou de todos) no período e na visão escolhidos.
-function abrirCategoria(g, chave, por) {
-  const P = perInfo(), doPer = painelMeses().filter(x => x.i >= P.i0 && x.i <= P.i1);
-  const lista = itensPeriodo(doPer, g).filter(x => chave == null || chaveItem(x, por) === chave).sort((a, b) => String(b[4]).localeCompare(String(a[4])) || b[3] - a[3]);
-  const tot = r2(lista.reduce((a, l) => a + l[3], 0));
-  const nomeModo = { a: "pendente", r: "realizado", t: "previsto + realizado" }[painelModo];
-  let h = `<h3>${esc(chave == null ? GRUPOS[g][0] : chave)}</h3>
-    <div style="color:var(--muted);font-size:14px;margin-bottom:8px">${esc(P.label)} · ${nomeModo} · ${lista.length} ${lista.length === 1 ? "lançamento" : "lançamentos"}</div>
-    <div class="kv"><span>Total</span><span><b>${fmt(tot)}</b></span></div>`;
-  h += lista.slice(0, 400).map(l => {
-    const meta = [l[4] ? dBrAno(l[4]) : "", por === "alt" ? l[1] : (l[5] && l[5] !== "-" ? l[5] : "")].filter(Boolean).join(" · ");
-    return `<div class="row" style="cursor:default"><div class="main"><div class="t">${esc(l[2] || "—")}</div><div class="m">${esc(meta)}</div></div><div class="val ${g === "r" ? "pos" : ""}">${fmt(l[3])}</div></div>`;
-  }).join("");
-  if (lista.length > 400) h += `<div class="empty">Mostrando 400 de ${lista.length}.</div>`;
-  h += `<button class="btn sec" style="margin-top:10px" onclick="fecharSheet()">Fechar</button>`;
-  abrirSheet(h);
 }
 
 // ---------- investimentos ----------
@@ -960,12 +1042,19 @@ function confirmarAporte(accId, apId) {
 }
 
 // ---------- lançar ----------
+// Novo lançamento numa folha, aberta pelo botão + de cada aba (já no tipo da aba: Pagar → despesa, Receber → receita, Cartões → compra).
+function abrirLancar(tipo) {
+  lancTipo = tipo || { pagar: "despesa", receber: "receita", cartoes: "cartao" }[aba] || lancTipo || "despesa";
+  abrirSheet(`<h3>Novo lançamento</h3><div style="height:8px"></div><div id="lancBox">${telaLancar()}</div><button class="btn sec" onclick="fecharSheet()">Cancelar</button>`);
+  posRenderLancar();
+}
+function trocarLancTipo(t) { lancTipo = t; const b = document.getElementById("lancBox"); if (b) { b.innerHTML = telaLancar(); posRenderLancar(); } }
 function telaLancar() {
   const t = lancTipo;
-  const seg = `<div class="seg"><button class="${t === "despesa" ? "on" : ""}" onclick="lancTipo='despesa';render()">Despesa</button><button class="${t === "receita" ? "on" : ""}" onclick="lancTipo='receita';render()">Receita</button><button class="${t === "cartao" ? "on" : ""}" onclick="lancTipo='cartao';render()">Cartão</button></div>`;
+  const seg = `<div class="seg"><button class="${t === "despesa" ? "on" : ""}" onclick="trocarLancTipo('despesa')">Despesa</button><button class="${t === "receita" ? "on" : ""}" onclick="trocarLancTipo('receita')">Receita</button><button class="${t === "cartao" ? "on" : ""}" onclick="trocarLancTipo('cartao')">Cartão</button></div>`;
   const cats = t === "receita" ? RES.catsReceita : RES.catsDespesa;
   const descs = Object.keys((RES.descInfo || {})[t === "receita" ? "receita" : "despesa"] || {}).sort();
-  let h = `<div class="card">${seg}`;
+  let h = `<div>${seg}`;
   if (t === "cartao") {
     h += `<label class="f"><span>Cartão</span><select id="l-card">${opcoes(RES.cartoes || [], LS.get("ultCartao", ""), "Escolha o cartão")}</select></label>`;
   }
@@ -1011,7 +1100,6 @@ function salvarLancamento() {
     const pago = document.getElementById("l-pago").checked;
     enfileirar({ tipo: "lancamento", conta: t === "receita" ? "receber" : "pagar", descricao, valor, vencimento: data, pago, dataPagamento: pago ? data : "", formaPagamento: document.getElementById("l-forma").value, categoria, centroCustoId });
   }
-  aba = "inicio"; render();
 }
 
 // ---------- configurações ----------
