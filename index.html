@@ -870,8 +870,8 @@ function telaPainel() {
   h += `<div class="grp">Por categoria — ${esc(P.label)} · toque para ver os lançamentos</div>`;
   h += quadroHtml("r", "💰 Receitas", "var(--ok)", P, true);
   h += quadroHtml("d", "🧾 Despesas", "var(--at)", P, true);
-  h += quadroHtml("c", "💳 Cartão — por cartão", "var(--s-desp)", P, false, "cartao");
-  h += quadroHtml("c", "💳 Cartão — por subcategoria", "var(--s-desp)", P, false, "cat");
+  h += quadroHtml("c", "💳 Cartão — por cartão", "var(--at)", P, false, "cartao");
+  h += quadroHtml("c", "💳 Cartão — por subcategoria", "var(--at)", P, false, "cat");
   h += quadroHtml("i", "📈 Investimentos", "var(--ab)", P, false, "cat");
   return h;
 }
