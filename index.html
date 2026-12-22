@@ -165,6 +165,13 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   .rel .ln.at { color: var(--at); font-weight: 700; } .rel .ln.ok { color: var(--ok); font-weight: 700; }
   .rel .seta { color: var(--muted); font-size: 20px; flex: none; }
   .anel-c { font-size: 9px; font-weight: 800; fill: var(--txt); } .anel-s { font-size: 4.2px; fill: var(--muted); }
+  .rel.azul { position: relative; overflow: hidden; background: linear-gradient(120deg,#121a2e 0%,#1d3461 58%,#2a4f8f 100%); color: #fff; --ring: rgba(255,255,255,.16); }
+  [data-tema="escuro"] .rel.azul { background: linear-gradient(120deg,#151c2c 0%,#1a2742 60%,#203560 100%); }
+  .rel.azul::after { content: ""; position: absolute; right: -60px; top: -60px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255,255,255,.06); pointer-events: none; }
+  .rel.azul .tt { color: rgba(255,255,255,.8); } .rel.azul .vv { color: #fff !important; }
+  .rel.azul .ln { color: rgba(255,255,255,.78); } .rel.azul .ln b { color: #fff; }
+  .rel.azul .ln.at { color: #fca5a5; } .rel.azul .ln.ok { color: #6ee7b7; }
+  .rel.azul .anel-c { fill: #fff; } .rel.azul .anel-s { fill: rgba(255,255,255,.7); }
   .rels2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
   .rels2 .rel { margin: 0; flex-direction: column; align-items: flex-start; gap: 8px; }
   .rels2 .rel .vv { font-size: 19px; }
@@ -213,6 +220,7 @@ if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); 
   .hero .leg b { font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .hero .stats { display: grid; gap: 7px; margin-top: 12px; position: relative; z-index: 1; }
   .hero .stats div { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 7px; font-size: 13px; }
+  .hero .quando { font-size: 11px; opacity: .6; margin-top: 10px; position: relative; z-index: 1; }
   .hero .stats span { opacity: .82; } .hero .stats b { font-variant-numeric: tabular-nums; }
   /* quadros por categoria */
   .seg.mini { margin-bottom: 8px; } .seg.mini button { padding: 6px 4px; font-size: 13px; }
@@ -418,12 +426,12 @@ function situacao(lista, venc) {
 }
 // Itens do mês + os em aberto de meses anteriores (mesma regra do sistema)
 function doMesComAnteriores(lista, venc, mes) { return lista.filter(x => venc(x).startsWith(mes) || (!quitada(x) && venc(x) < mes + "-01")); }
-function relHtml({ ic, tit, s, verbo, falta, onclick, cor, valor, compacto }) {
+function relHtml({ ic, tit, s, verbo, falta, onclick, cor, valor, compacto, azul }) {
   const linhas = [`<div class="ln"><b>${fmt(s.ok)}</b> ${verbo}</div>`];
   if (s.at > 0.004) linhas.push(`<div class="ln at">⚠ ${fmt(s.at)} atrasado${s.nAt > 1 ? "s" : ""}</div>`);
   if (s.ab > 0.004) linhas.push(`<div class="ln">${fmt(s.ab)} ${falta}</div>`);
   if (s.at <= 0.004 && s.ab <= 0.004) linhas.push(`<div class="ln ok">✓ tudo em dia</div>`);
-  return `<div class="rel ${onclick ? "tap" : ""}" ${onclick ? `onclick="${onclick}"` : ""}>
+  return `<div class="rel ${onclick ? "tap" : ""} ${azul ? "azul" : ""}" ${onclick ? `onclick="${onclick}"` : ""}>
     ${anel([{ v: s.ok, cor: "var(--ok)" }, { v: s.ab, cor: "var(--ab)" }, { v: s.at, cor: "var(--at)" }], compacto ? 58 : 72, pctDe(s.ok, s.tot) + "%", verbo)}
     <div class="tx"><div class="tt">${ic} ${tit}</div><div class="vv" ${cor ? `style="color:${cor}"` : ""}>${fmt(valor != null ? valor : s.tot)}</div>${linhas.join("")}</div>
     ${onclick && !compacto ? `<div class="seta">›</div>` : ""}</div>`;
@@ -674,7 +682,7 @@ function telaContas(V, t) {
   if (filtroContas === "atrasadas") abertas = abertas.filter(c => c.v < hoje && !quitada(c));
   if (filtroContas === "pendentes") abertas = abertas.filter(c => c.v >= hoje || quitada(c));
   const pagar = t === "p";
-  let h = `<div id="listaTopo">${perBarHtml()}${busca ? "" : relHtml({ ic: pagar ? "🧾" : "💰", tit: `${pagar ? "Despesas" : "Receitas"} — ${P.label}`, s: sit, verbo: pagar ? "pago" : "recebido", falta: pagar ? "a pagar" : "a receber", cor: pagar ? "var(--at)" : "var(--ok)" })}
+  let h = `<div id="listaTopo">${perBarHtml()}${busca ? "" : relHtml({ ic: pagar ? "🧾" : "💰", tit: `${pagar ? "Despesas" : "Receitas"} — ${P.label}`, s: sit, verbo: pagar ? "pago" : "recebido", falta: pagar ? "a pagar" : "a receber", cor: pagar ? "var(--at)" : "var(--ok)", azul: true })}
     ${stChipsHtml(sitChips, filtroContas, "setFiltroContas", pagar ? "✓ Pagas" : "✓ Recebidas")}</div>
     <input class="search" type="search" placeholder="Buscar ${pagar ? "despesa" : "receita"}…" value="${esc(busca)}" oninput="busca=this.value;renderLista()"><div id="listaContas">`;
   if (filtroContas === "pagas") {
@@ -709,7 +717,7 @@ function telaCartoes(V) {
   const hj = hojeIso(), vF = f => f.venc, P = perInfo();
   const noPer = noPeriodo(V.faturas, vF, P), sit = situacao(noPer, vF);
   const filtro = f => filtroFat === "atrasadas" ? !quitada(f) && f.venc < hj : filtroFat === "pendentes" ? !quitada(f) && f.venc >= hj : filtroFat === "pagas" ? quitada(f) : true;
-  const topo = perBarHtml() + relHtml({ ic: "💳", tit: `Faturas — ${P.label}`, s: sit, verbo: "pago", falta: "em aberto", cor: "var(--at)" }) + stChipsHtml(sit, filtroFat, "setFiltroFat", "✓ Pagas");
+  const topo = perBarHtml() + relHtml({ ic: "💳", tit: `Faturas — ${P.label}`, s: sit, verbo: "pago", falta: "em aberto", cor: "var(--at)", azul: true }) + stChipsHtml(sit, filtroFat, "setFiltroFat", "✓ Pagas");
   const porMes = {};
   noPer.filter(filtro).forEach(f => { const k = isoMes(f.y, f.m); (porMes[k] = porMes[k] || []).push(f); });
   const ks = Object.keys(porMes).sort();
@@ -848,11 +856,13 @@ function telaPainel() {
   if (!PN || !PN.meses || !PN.meses.length) return perBarHtml() + `<div class="card"><div class="empty">O painel aparece depois que o sistema do computador for atualizado e abrir de novo.</div></div>`;
   if (!PN.meses[0].a) return perBarHtml() + `<div class="card"><div class="empty">Feche e abra o sistema no computador para atualizar o painel.</div></div>`;
   const md = painelModo, P = perInfo(), todos = painelMeses(), temAc = md !== "a" && !!PN.fluxo;
+  const velho = !PN.fluxo || PN.fluxo.t.ia == null;
   const doPer = todos.filter(x => x.i >= P.i0 && x.i <= P.i1);
   const anoSel = Math.floor(P.i0 / 12);
   const graf = PER.tipo === "mes" ? todos.filter(x => x.y === anoSel) : doPer;
   const seg = `<div class="seg">${[["a", "Previsto"], ["r", "Realizado"], ["t", "Prev. + real."]].map(([k, n]) => `<button class="${md === k ? "on" : ""}" onclick="painelModo='${k}';render()">${n}</button>`).join("")}</div>`;
   let h = perBarHtml() + seg;
+  if (velho) h += `<div class="alert amb">Os dados vieram de uma versão antiga do sistema: o saldo acumulado e o saldo meta podem não bater com o computador. Dê F5 no sistema do computador e, depois de uns minutos, toque em ↻ aqui.</div>`;
   if (!doPer.length) return h + `<div class="card"><div class="empty">O app recebe do computador o ano atual e até 6 meses à frente. Escolha outro período.</div></div>`;
   const soma = k => r2(doPer.reduce((a, x) => a + x[k], 0));
   const T = { R: soma("R"), Dp: soma("desp"), C: soma("cart"), I: soma("I") };
@@ -881,7 +891,7 @@ function heroHtml(T, P, temAc, md) {
   const gasto = r2(T.Dp + T.C + T.I), sobra = r2(T.R - gasto);
   const partes = usados.concat(sobra > 0.004 ? [["r", "Sobrou", sobra, "#34d399"]] : []);
   const base = Math.max(T.R, gasto) || 1;
-  const dif = r2(T.fim - T.meta), pill = temAc && Math.abs(T.meta) > 0.005 ? `<span class="pill">${dif >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dif) / Math.abs(T.meta) * 100)}% ${dif >= 0 ? "acima" : "abaixo"} do saldo meta · ${fmt(T.meta)}</span>` : "";
+  const dif = r2(T.fim - T.meta), pill = temAc && RES.painel.fluxo.t.ia != null && Math.abs(T.meta) > 0.005 ? `<span class="pill">${dif >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dif) / Math.abs(T.meta) * 100)}% ${dif >= 0 ? "acima" : "abaixo"} do saldo meta · ${fmt(T.meta)}</span>` : "";
   const stat = (rot, v) => `<div><span>${rot}</span><b class="${v < 0 ? "neg" : ""}">${fmt(v)}</b></div>`;
   return `<div class="hero">
     ${temAc ? `<div class="l">Saldo acumulado — ${esc(P.label)}</div><div class="big ${T.fim < 0 ? "neg" : ""}">${fmt(T.fim)}</div>${pill}`
@@ -891,6 +901,7 @@ function heroHtml(T, P, temAc, md) {
     <div class="leg">${partes.map(x => `<div onclick="abrirQuadro('${x[0]}',null,'cat','${md}')"><i style="background:${x[3]}"></i><span>${x[1]} ${T.R > 0.004 ? pctI(x[2], T.R) + "%" : ""}</span><b>${fmt(x[2])}</b></div>`).join("")}
       ${sobra < -0.004 ? `<div><i style="background:#fca5a5"></i><span>Faltou</span><b>${fmt(-sobra)}</b></div>` : ""}</div>
     <div class="stats">${temAc ? stat("Saldo no início do período", T.ini) : ""}${stat("Saldo do período", T.S)}${stat("Saldo após investimentos", r2(T.S - T.I))}</div>
+    <div class="quando">Dados do computador de ${quando(RES.geradoEm)}</div>
   </div>`;
 }
 // Relógios: situação real (pago / pendente / atrasado) no período, como no computador
@@ -1000,7 +1011,7 @@ function telaInvest(V) {
   const porData = (a, b) => a.ap.data.localeCompare(b.ap.data) || a.c.nome.localeCompare(b.c.nome);
   const atras = noPer.filter(x => !feito(x.ap) && x.ap.data < hj).sort(porData);
   const prox60 = noPer.filter(x => !feito(x.ap) && x.ap.data >= hj).sort(porData);
-  let h = perBarHtml() + relHtml({ ic: "📈", tit: `Aportes — ${P.label}`, s: situacao(noPer, x => x.ap.data), verbo: "feito", falta: "a aportar", cor: "var(--ab)" });
+  let h = perBarHtml() + relHtml({ ic: "📈", tit: `Aportes — ${P.label}`, s: situacao(noPer, x => x.ap.data), verbo: "feito", falta: "a aportar", cor: "var(--ab)", azul: true });
   h += `<div class="card"><div class="grid2">
     <div class="kpi"><div class="l">Saldo investido hoje</div><div class="v">${fmt(total)}</div></div>
     <div class="kpi"><div class="l">A fazer no período</div><div class="v">${fmt(r2([...atras, ...prox60].reduce((a, x) => a + x.ap.v, 0)))}</div><div class="s">${atras.length ? `<span class="neg">${atras.length} atrasado(s)</span>` : "nenhum atrasado"}</div></div>
